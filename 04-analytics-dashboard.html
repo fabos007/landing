@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulse — Analytics Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b0d11;--s1:#111418;--s2:#181c22;--s3:#1f242c;
+  --b0:rgba(255,255,255,0.04);--b1:rgba(255,255,255,0.06);--b2:rgba(255,255,255,0.10);
+  --t1:#e8eaed;--t2:#8b9099;--t3:#4f555f;
+  --blue:#3d8ef8;--green:#22d3a5;--amber:#f59e0b;--red:#ef4444;--purple:#a78bfa;
+  --sw:220px;
+}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--t1);min-height:100vh;font-size:14px;line-height:1.5;overflow-x:hidden}
+
+/* PAGE SYSTEM */
+.page{display:none;animation:pgIn .22s ease}
+.page.active{display:flex;min-height:100vh}
+@keyframes pgIn{from{opacity:0;transform:translateX(6px)}to{opacity:1;transform:translateX(0)}}
+
+/* SIDEBAR */
+.sidebar{width:var(--sw);background:var(--s1);border-right:1px solid var(--b1);display:flex;flex-direction:column;padding-bottom:1.5rem;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;z-index:20;flex-shrink:0}
+.sb-brand{padding:1.25rem 1.25rem 1rem;border-bottom:1px solid var(--b1);display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:.5rem}
+.sb-icon{width:30px;height:30px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.85rem;flex-shrink:0}
+.sb-name{font-size:1rem;font-weight:700;letter-spacing:-.01em}
+.sb-sec{padding:.6rem .75rem .2rem}
+.sb-sec-label{font-size:.62rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);padding:0 .5rem;margin-bottom:.2rem}
+.sb-item{display:flex;align-items:center;gap:10px;padding:.52rem .75rem;border-radius:8px;cursor:pointer;color:var(--t2);font-size:.82rem;transition:all .15s;margin-bottom:1px;user-select:none}
+.sb-item:hover{background:var(--s2);color:var(--t1)}
+.sb-item.active{background:rgba(61,142,248,.12);color:var(--blue);font-weight:500}
+.sb-ic{width:16px;text-align:center;font-size:.85rem;flex-shrink:0;opacity:.7}
+.sb-item.active .sb-ic{opacity:1}
+.sb-badge{margin-left:auto;font-size:.6rem;font-weight:700;padding:1px 5px;border-radius:100px;font-family:'IBM Plex Mono',monospace}
+.sb-badge.red{background:var(--red);color:#fff}
+.sb-badge.green{background:var(--green);color:#0d1f1a}
+.sb-div{border:none;border-top:1px solid var(--b1);margin:.75rem 1rem}
+.sb-user{margin-top:auto;padding:1rem 1.25rem 0;border-top:1px solid var(--b1);display:flex;align-items:center;gap:10px;cursor:pointer}
+.user-av{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;flex-shrink:0}
+.user-name{font-size:.82rem;font-weight:600}
+.user-role{font-size:.7rem;color:var(--t3)}
+
+/* MAIN WRAP */
+.main{margin-left:var(--sw);flex:1;display:flex;flex-direction:column;min-height:100vh}
+
+/* TOPBAR */
+.topbar{height:56px;border-bottom:1px solid var(--b1);display:flex;align-items:center;padding:0 2rem;gap:1rem;position:sticky;top:0;z-index:10;background:var(--bg)}
+.tb-title{font-size:.95rem;font-weight:600;flex:1}
+.tb-search{background:var(--s1);border:1px solid var(--b1);border-radius:8px;padding:.38rem .85rem;display:flex;align-items:center;gap:8px;color:var(--t3);font-size:.78rem;width:190px;cursor:text;transition:border-color .2s}
+.tb-search:hover{border-color:var(--b2)}
+.tb-btn{background:none;border:1px solid var(--b1);border-radius:8px;color:var(--t2);cursor:pointer;width:33px;height:33px;display:flex;align-items:center;justify-content:center;font-size:.88rem;transition:all .15s;position:relative}
+.tb-btn:hover{border-color:var(--b2);color:var(--t1);background:var(--s1)}
+.tb-btn .notif-dot::after{content:'';position:absolute;top:4px;right:4px;width:7px;height:7px;background:var(--red);border-radius:50%;border:1.5px solid var(--bg)}
+.date-pill{background:var(--s1);border:1px solid var(--b1);border-radius:8px;padding:.32rem .8rem;font-size:.76rem;color:var(--t2);display:flex;align-items:center;gap:5px;cursor:pointer}
+.btn-sm{background:var(--blue);border:none;color:#fff;border-radius:8px;padding:.42rem .95rem;font-size:.78rem;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;cursor:pointer;transition:opacity .15s}
+.btn-sm:hover{opacity:.85}
+.btn-sm-ghost{background:var(--s2);border:1px solid var(--b1);color:var(--t2);border-radius:8px;padding:.4rem .9rem;font-size:.78rem;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:all .15s}
+.btn-sm-ghost:hover{border-color:var(--b2);color:var(--t1)}
+
+/* CONTENT */
+.content{padding:1.75rem 2rem;flex:1}
+.pg-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem}
+.pg-title{font-size:1.25rem;font-weight:700;letter-spacing:-.02em}
+.pg-sub{font-size:.78rem;color:var(--t3);margin-top:2px}
+.back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:.8rem;cursor:pointer;background:none;border:none;font-family:'Plus Jakarta Sans',sans-serif;transition:color .15s;padding:0;margin-bottom:1.25rem}
+.back-btn:hover{color:var(--t1)}
+
+/* STAT CARDS */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.25rem}
+.stat-card{background:var(--s1);border:1px solid var(--b1);border-radius:12px;padding:1.2rem 1.25rem;cursor:pointer;transition:border-color .2s,transform .15s}
+.stat-card:hover{border-color:var(--b2);transform:translateY(-1px)}
+.sc-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.7rem}
+.sc-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.88rem}
+.sc-icon.blue{background:rgba(61,142,248,.12)}.sc-icon.green{background:rgba(34,211,165,.12)}.sc-icon.amber{background:rgba(245,158,11,.12)}.sc-icon.purple{background:rgba(167,139,250,.12)}
+.sc-badge{font-family:'IBM Plex Mono',monospace;font-size:.66rem;padding:.18rem .48rem;border-radius:6px;font-weight:500}
+.sc-badge.up{background:rgba(34,211,165,.1);color:var(--green)}.sc-badge.down{background:rgba(239,68,68,.1);color:var(--red)}
+.sc-val{font-size:1.55rem;font-weight:700;letter-spacing:-.025em;line-height:1;margin-bottom:.22rem}
+.sc-label{font-size:.72rem;color:var(--t3)}
+
+/* CHART CARDS */
+.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:1rem;margin-bottom:1.25rem}
+.chart-card{background:var(--s1);border:1px solid var(--b1);border-radius:12px;padding:1.25rem;transition:border-color .2s}
+.chart-card:hover{border-color:var(--b2)}
+.cc-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem}
+.cc-title{font-size:.87rem;font-weight:600}
+.cc-sub{font-size:.7rem;color:var(--t3);margin-top:2px}
+.chart-tabs{display:flex;gap:2px;background:var(--s2);border-radius:7px;padding:2px}
+.chart-tab{padding:.28rem .68rem;border-radius:5px;font-size:.7rem;cursor:pointer;color:var(--t3);border:none;background:none;font-family:'Plus Jakarta Sans',sans-serif;transition:all .15s}
+.chart-tab.active{background:var(--s3);color:var(--t1)}
+.chart-legend{display:flex;gap:.85rem}
+.leg-item{display:flex;align-items:center;gap:4px;font-size:.7rem;color:var(--t2)}
+.leg-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.chart-area{position:relative}
+.donut-legend{margin-top:.9rem;display:flex;flex-direction:column;gap:.55rem}
+.dl-row{display:flex;align-items:center;justify-content:space-between;font-size:.76rem}
+.dl-left{display:flex;align-items:center;gap:7px;color:var(--t2)}
+.dl-bar-wrap{width:70px;height:3px;background:var(--s3);border-radius:100px;overflow:hidden;margin:0 8px}
+.dl-bar-fill{height:100%;border-radius:100px}
+.dl-val{font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--t1);font-weight:500}
+
+/* BOTTOM ROW */
+.bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.table-card{background:var(--s1);border:1px solid var(--b1);border-radius:12px;overflow:hidden;transition:border-color .2s}
+.table-card:hover{border-color:var(--b2)}
+.tc-head{display:flex;justify-content:space-between;align-items:center;padding:1rem 1.25rem;border-bottom:1px solid var(--b1)}
+.tc-title{font-size:.87rem;font-weight:600}
+.tc-link{font-size:.73rem;color:var(--blue);cursor:pointer;transition:opacity .15s}.tc-link:hover{opacity:.75}
+table{width:100%;border-collapse:collapse}
+thead th{padding:.58rem 1.25rem;text-align:left;font-size:.68rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--t3);border-bottom:1px solid var(--b1);background:var(--s2)}
+thead th:not(:first-child){text-align:center}
+tbody td{padding:.68rem 1.25rem;font-size:.78rem;border-bottom:1px solid var(--b1);color:var(--t2);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr{cursor:pointer;transition:background .15s}
+tbody tr:hover td{background:var(--s2);color:var(--t1)}
+.td-main{color:var(--t1);font-weight:500;display:flex;align-items:center;gap:8px}
+.row-ic{width:27px;height:27px;border-radius:7px;background:var(--s3);display:flex;align-items:center;justify-content:center;font-size:.78rem;flex-shrink:0}
+.pill{font-size:.66rem;font-weight:600;padding:.18rem .55rem;border-radius:100px;letter-spacing:.04em}
+.pill.active{background:rgba(34,211,165,.1);color:var(--green)}
+.pill.pending{background:rgba(245,158,11,.1);color:var(--amber)}
+.pill.paused{background:rgba(139,144,153,.1);color:var(--t2)}
+.mono{font-family:'IBM Plex Mono',monospace;font-size:.73rem}
+.activity-card{background:var(--s1);border:1px solid var(--b1);border-radius:12px;overflow:hidden;transition:border-color .2s}
+.activity-card:hover{border-color:var(--b2)}
+.act-item{display:flex;align-items:flex-start;gap:10px;padding:.72rem 1.25rem;border-bottom:1px solid var(--b1);transition:background .15s;cursor:pointer}
+.act-item:last-child{border-bottom:none}
+.act-item:hover{background:var(--s2)}
+.act-dot{width:27px;height:27px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.73rem;flex-shrink:0;margin-top:1px}
+.act-dot.blue{background:rgba(61,142,248,.15)}.act-dot.green{background:rgba(34,211,165,.12)}.act-dot.amber{background:rgba(245,158,11,.12)}.act-dot.red{background:rgba(239,68,68,.12)}.act-dot.purple{background:rgba(167,139,250,.12)}
+.act-text{font-size:.78rem;color:var(--t2);line-height:1.5}
+.act-text strong{color:var(--t1);font-weight:500}
+.act-time{font-size:.66rem;color:var(--t3);margin-top:2px;font-family:'IBM Plex Mono',monospace}
+
+/* ═══ CAMPAIGN DETAIL ═══ */
+.camp-hero{background:var(--s1);border:1px solid var(--b1);border-radius:12px;padding:1.75rem;margin-bottom:1.25rem;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1.25rem}
+.camp-title{font-size:1.3rem;font-weight:700;letter-spacing:-.02em;margin-bottom:.3rem}
+.camp-meta{display:flex;align-items:center;gap:.85rem;flex-wrap:wrap}
+.camp-actions{display:flex;gap:.6rem;flex-shrink:0}
+.btn-ghost{background:none;border:1px solid var(--b1);color:var(--t2);border-radius:8px;padding:.45rem .9rem;font-size:.78rem;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:all .15s}
+.btn-ghost:hover{border-color:var(--b2);color:var(--t1)}
+.btn-danger{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);color:var(--red);border-radius:8px;padding:.45rem .9rem;font-size:.78rem;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:background .15s}
+.btn-danger:hover{background:rgba(239,68,68,.2)}
+.c-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:1rem;margin-bottom:1.25rem}
+.cstat{background:var(--s1);border:1px solid var(--b1);border-radius:10px;padding:1rem 1.1rem}
+.cstat-label{font-size:.66rem;color:var(--t3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.35rem}
+.cstat-val{font-size:1.35rem;font-weight:700;font-family:'IBM Plex Mono',monospace;letter-spacing:-.02em}
+.cstat-sub{font-size:.7rem;margin-top:.18rem}
+.camp-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+.perf-row{display:flex;justify-content:space-between;padding:.55rem 0;border-bottom:1px solid var(--b1);font-size:.8rem}
+.perf-row:last-child{border-bottom:none}
+.perf-label{color:var(--t3)}.perf-val{font-weight:600;font-family:'IBM Plex Mono',monospace}
+.aud-tag{display:inline-flex;padding:.22rem .7rem;border-radius:100px;background:var(--s2);border:1px solid var(--b1);font-size:.72rem;color:var(--t2);margin:.18rem}
+.prog-row{margin-bottom:.7rem}
+.prog-label{display:flex;justify-content:space-between;font-size:.76rem;color:var(--t2);margin-bottom:.32rem}
+.prog-track{height:6px;background:var(--s3);border-radius:100px;overflow:hidden}
+.prog-fill{height:100%;border-radius:100px;transition:width .6s ease}
+
+/* ═══ ANALYTICS PAGE ═══ */
+.analytics-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.25rem}
+.kpi-card{background:var(--s1);border:1px solid var(--b1);border-radius:12px;padding:1.25rem;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kpi-card.blue::before{background:var(--blue)}.kpi-card.green::before{background:var(--green)}.kpi-card.amber::before{background:var(--amber)}.kpi-card.purple::before{background:var(--purple)}
+.kpi-val{font-size:1.7rem;font-weight:700;letter-spacing:-.025em;margin-bottom:.2rem}
+.kpi-label{font-size:.73rem;color:var(--t3);margin-bottom:.6rem}
+.kpi-trend{font-size:.72rem;font-family:'IBM Plex Mono',monospace;display:flex;align-items:center;gap:5px}
+.trend-up{color:var(--green)}.trend-down{color:var(--red)}
+.analytics-charts{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.25rem}
+.funnel-list{display:flex;flex-direction:column;gap:.5rem;margin-top:.5rem}
+.funnel-row{display:flex;align-items:center;gap:.85rem}
+.funnel-label{font-size:.78rem;color:var(--t2);width:90px;flex-shrink:0}
+.funnel-bar-wrap{flex:1;height:28px;background:var(--s2);border-radius:6px;overflow:hidden;position:relative}
+.funnel-bar{height:100%;border-radius:6px;display:flex;align-items:center;padding:0 .75rem;font-size:.72rem;font-weight:600;transition:width .6s ease}
+.funnel-val{font-size:.72rem;font-family:'IBM Plex Mono',monospace;color:var(--t2);width:50px;text-align:right;flex-shrink:0}
+.top-pages{margin-top:.5rem}
+.page-row{display:flex;align-items:center;gap:.85rem;padding:.55rem 0;border-bottom:1px solid var(--b1)}
+.page-row:last-child{border-bottom:none}
+.page-name{font-size:.8rem;flex:1;color:var(--t1)}
+.page-views{font-size:.75rem;font-family:'IBM Plex Mono',monospace;color:var(--t2);width:55px;text-align:right}
+.page-bar-wrap{width:80px;height:4px;background:var(--s3);border-radius:100px;overflow:hidden}
+.page-bar{height:100%;border-radius:100px;background:var(--blue)}
+
+/* ═══ CUSTOMER PROFILE ═══ */
+.customer-layout{display:grid;grid-template-columns:280px 1fr;gap:1.5rem}
+.cust-card{background:var(--s1);border:1px solid var(--b1);border-radius:12px;padding:1.5rem}
+.cust-av{width:60px;height:60px;border-radius:14px;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight:700;margin-bottom:1rem}
+.cust-name{font-size:1.05rem;font-weight:700;margin-bottom:.2rem}
+.cust-email{font-size:.78rem;color:var(--t3);margin-bottom:1rem}
+.cust-badges{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1.25rem}
+.cust-badge{font-size:.66rem;font-weight:600;padding:.2rem .6rem;border-radius:100px}
+.cust-badge.gold{background:rgba(245,158,11,.15);color:var(--amber)}
+.cust-badge.vip{background:rgba(167,139,250,.15);color:var(--purple)}
+.cust-badge.verified{background:rgba(34,211,165,.1);color:var(--green)}
+.cust-stat{display:flex;justify-content:space-between;padding:.5rem 0;border-bottom:1px solid var(--b1);font-size:.8rem}
+.cust-stat:last-child{border-bottom:none}
+.cust-stat span:first-child{color:var(--t3)}
+.cust-stat span:last-child{font-weight:600;font-family:'IBM Plex Mono',monospace}
+.order-timeline{margin-top:.5rem}
+.order-row{display:flex;align-items:center;gap:1rem;padding:.75rem 0;border-bottom:1px solid var(--b1)}
+.order-row:last-child{border-bottom:none}
+.order-ic{width:34px;height:34px;background:var(--s2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+.order-id{font-size:.82rem;font-weight:600;margin-bottom:.12rem}
+.order-meta{font-size:.72rem;color:var(--t3)}
+.order-amt{font-size:.88rem;font-weight:700;margin-left:auto;color:var(--green)}
+
+/* ═══ SETTINGS ═══ */
+.settings-layout{display:grid;grid-template-columns:190px 1fr;gap:2rem}
+.settings-nav{display:flex;flex-direction:column;gap:2px}
+.set-nav-item{padding:.52rem .85rem;border-radius:8px;cursor:pointer;font-size:.82rem;color:var(--t2);transition:all .15s;user-select:none}
+.set-nav-item:hover{background:var(--s2);color:var(--t1)}
+.set-nav-item.active{background:rgba(61,142,248,.12);color:var(--blue);font-weight:500}
+.set-panel{display:none}.set-panel.active{display:block}
+.set-card{background:var(--s1);border:1px solid var(--b1);border-radius:12px;padding:1.6rem;margin-bottom:1.1rem}
+.set-card h3{font-size:.92rem;font-weight:600;margin-bottom:.3rem}
+.set-card p{font-size:.78rem;color:var(--t3);margin-bottom:1.35rem;line-height:1.6}
+.set-field{margin-bottom:1.1rem}
+.set-label{font-size:.7rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--t3);margin-bottom:.38rem;display:block}
+.set-input,.set-select{width:100%;background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:.68rem 1rem;color:var(--t1);font-size:.87rem;font-family:'Plus Jakarta Sans',sans-serif;outline:none;transition:border-color .2s}
+.set-input:focus,.set-select:focus{border-color:var(--blue)}
+.set-input::placeholder{color:var(--t3)}
+.set-select option{background:var(--s2)}
+.set-row{display:flex;justify-content:space-between;align-items:center;padding:.85rem 0;border-bottom:1px solid var(--b1)}
+.set-row:last-child{border-bottom:none}
+.set-row-label{font-size:.83rem;font-weight:500}
+.set-row-sub{font-size:.73rem;color:var(--t3);margin-top:2px}
+.toggle{width:38px;height:21px;background:var(--s3);border-radius:100px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.toggle.on{background:var(--green)}
+.toggle::after{content:'';width:15px;height:15px;background:#fff;border-radius:50%;position:absolute;top:3px;left:3px;transition:transform .2s}
+.toggle.on::after{transform:translateX(17px)}
+.av-edit{display:flex;align-items:center;gap:1.25rem;margin-bottom:1.35rem}
+.av-lg{width:68px;height:68px;border-radius:14px;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight:700}
+.btn-upload{background:var(--s2);border:1px solid var(--b1);color:var(--t2);border-radius:8px;padding:.48rem .9rem;font-size:.78rem;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:all .15s}
+.btn-upload:hover{border-color:var(--b2);color:var(--t1)}
+.btn-save{background:var(--blue);border:none;color:#fff;border-radius:8px;padding:.55rem 1.4rem;font-size:.82rem;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;cursor:pointer;transition:opacity .15s}
+.btn-save:hover{opacity:.85}
+.form-row-2{display:grid;grid-template-columns:1fr 1fr;gap:.85rem}
+.int-row{display:flex;justify-content:space-between;align-items:center;padding:.85rem 0;border-bottom:1px solid var(--b1)}
+.int-row:last-child{border-bottom:none}
+.int-name{font-size:.85rem;font-weight:500;display:flex;align-items:center;gap:8px}
+.int-status{font-size:.73rem;margin-top:2px}
+.int-status.connected{color:var(--green)}
+.int-status.disconnected{color:var(--t3)}
+
+/* NOTIF PANEL */
+.notif-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:90;animation:fadeIn .15s ease}
+.notif-overlay.show{display:block}
+.notif-panel{position:fixed;right:0;top:0;bottom:0;width:360px;background:var(--s1);border-left:1px solid var(--b1);z-index:100;overflow-y:auto;animation:slideLeft .2s ease}
+@keyframes slideLeft{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.notif-header{display:flex;justify-content:space-between;align-items:center;padding:1.25rem 1.5rem;border-bottom:1px solid var(--b1);position:sticky;top:0;background:var(--s1)}
+.notif-title{font-size:.9rem;font-weight:600}
+.notif-close{background:none;border:none;cursor:pointer;color:var(--t2);font-size:1rem;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;transition:background .15s}
+.notif-close:hover{background:var(--s2)}
+.notif-item{padding:1rem 1.5rem;border-bottom:1px solid var(--b1);cursor:pointer;transition:background .15s;display:flex;gap:.85rem;align-items:flex-start}
+.notif-item:hover{background:var(--s2)}
+.notif-item.unread{background:rgba(61,142,248,.04)}
+.notif-ic{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.85rem;flex-shrink:0}
+.notif-body{flex:1}
+.notif-text{font-size:.8rem;color:var(--t2);line-height:1.5;margin-bottom:.25rem}
+.notif-text strong{color:var(--t1);font-weight:500}
+.notif-time{font-size:.68rem;color:var(--t3);font-family:'IBM Plex Mono',monospace}
+.notif-unread-dot{width:7px;height:7px;border-radius:50%;background:var(--blue);flex-shrink:0;margin-top:6px}
+.mark-all{font-size:.73rem;color:var(--blue);cursor:pointer;transition:opacity .15s}
+.mark-all:hover{opacity:.75}
+
+@media(max-width:1024px){
+  .stats-grid,.analytics-kpis{grid-template-columns:repeat(2,1fr)}
+  .charts-row,.bottom-row,.analytics-charts,.camp-grid{grid-template-columns:1fr}
+  .c-stats{grid-template-columns:repeat(2,1fr)}
+  .customer-layout,.settings-layout{grid-template-columns:1fr}
+}
+@media(max-width:768px){
+  .sidebar{display:none}.main{margin-left:0}
+  .notif-panel{width:100%}
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-brand" onclick="goPage('dashboard')">
+    <div class="sb-icon">⚡</div><div class="sb-name">Pulse</div>
+  </div>
+  <div class="sb-sec">
+    <div class="sb-sec-label">Overview</div>
+    <div class="sb-item" id="nav-dashboard" onclick="navTo('dashboard')"><span class="sb-ic">▦</span> Dashboard</div>
+    <div class="sb-item" id="nav-analytics" onclick="navTo('analytics')"><span class="sb-ic">📈</span> Analytics<span class="sb-badge green">Live</span></div>
+  </div>
+  <div class="sb-sec">
+    <div class="sb-sec-label">Management</div>
+    <div class="sb-item" id="nav-campaigns" onclick="navTo('campaigns')"><span class="sb-ic">🎯</span> Campaigns</div>
+    <div class="sb-item" id="nav-customers" onclick="navTo('customers')"><span class="sb-ic">👥</span> Customers</div>
+    <div class="sb-item" onclick="navTo('dashboard')"><span class="sb-ic">🛒</span> Orders<span class="sb-badge red">12</span></div>
+    <div class="sb-item" onclick="navTo('dashboard')"><span class="sb-ic">💰</span> Revenue</div>
+  </div>
+  <div class="sb-sec">
+    <div class="sb-sec-label">System</div>
+    <div class="sb-item" onclick="openNotifs()"><span class="sb-ic">🔔</span> Notifications<span class="sb-badge red">5</span></div>
+    <div class="sb-item" id="nav-settings" onclick="navTo('settings')"><span class="sb-ic">⚙️</span> Settings</div>
+  </div>
+  <hr class="sb-div">
+  <div class="sb-user" onclick="navTo('settings')">
+    <div class="user-av">JD</div>
+    <div><div class="user-name">Jordan Davis</div><div class="user-role">Admin</div></div>
+  </div>
+</aside>
+
+<!-- ═════════════════ DASHBOARD ═════════════════ -->
+<div class="page active" id="page-dashboard">
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-title">Overview Dashboard</div>
+      <div class="tb-search">🔍 <span>Search...</span></div>
+      <div class="date-pill">📅 Apr 1 – Apr 19, 2025 ▾</div>
+      <button class="tb-btn" onclick="openNotifs()"><span class="notif-dot">🔔</span></button>
+      <button class="tb-btn" onclick="navTo('settings')">⚙️</button>
+    </div>
+    <div class="content">
+      <div class="pg-header">
+        <div><div class="pg-title">Good morning, Jordan 👋</div><div class="pg-sub">Here's what's happening with your business today.</div></div>
+        <div style="display:flex;gap:.6rem">
+          <button class="btn-sm-ghost">↓ Export</button>
+          <button class="btn-sm">+ Add widget</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card" onclick="navTo('analytics')">
+          <div class="sc-header"><div class="sc-icon blue">💵</div><div class="sc-badge up">↑ 12.4%</div></div>
+          <div class="sc-val">$84,290</div><div class="sc-label">Total revenue — click for analytics</div>
+        </div>
+        <div class="stat-card" onclick="navTo('customers')">
+          <div class="sc-header"><div class="sc-icon green">👥</div><div class="sc-badge up">↑ 8.1%</div></div>
+          <div class="sc-val">12,847</div><div class="sc-label">Active users — click to view</div>
+        </div>
+        <div class="stat-card" onclick="navTo('campaigns')">
+          <div class="sc-header"><div class="sc-icon amber">🎯</div><div class="sc-badge down">↓ 2.3%</div></div>
+          <div class="sc-val">5</div><div class="sc-label">Active campaigns — click to manage</div>
+        </div>
+        <div class="stat-card" onclick="navTo('settings')">
+          <div class="sc-header"><div class="sc-icon purple">⭐</div><div class="sc-badge up">↑ 0.4%</div></div>
+          <div class="sc-val">4.87</div><div class="sc-label">Avg satisfaction score</div>
+        </div>
+      </div>
+
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="cc-header">
+            <div><div class="cc-title">Revenue over time</div><div class="cc-sub">Daily — April 2025</div></div>
+            <div style="display:flex;align-items:center;gap:1rem">
+              <div class="chart-legend">
+                <div class="leg-item"><div class="leg-dot" style="background:var(--blue)"></div>Revenue</div>
+                <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div>Orders</div>
+              </div>
+              <div class="chart-tabs">
+                <button class="chart-tab">7D</button><button class="chart-tab active">1M</button>
+                <button class="chart-tab">3M</button><button class="chart-tab">1Y</button>
+              </div>
+            </div>
+          </div>
+          <div class="chart-area" style="height:220px"><canvas id="rev-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="cc-header"><div><div class="cc-title">Traffic sources</div><div class="cc-sub">Current month</div></div></div>
+          <div style="height:160px;display:flex;align-items:center;justify-content:center"><canvas id="donut-chart" width="160" height="160"></canvas></div>
+          <div class="donut-legend">
+            <div class="dl-row"><div class="dl-left"><div class="leg-dot" style="background:var(--blue);width:7px;height:7px;border-radius:50%"></div>Organic</div><div class="dl-bar-wrap"><div class="dl-bar-fill" style="width:45%;background:var(--blue)"></div></div><div class="dl-val">45%</div></div>
+            <div class="dl-row"><div class="dl-left"><div class="leg-dot" style="background:var(--green);width:7px;height:7px;border-radius:50%"></div>Paid</div><div class="dl-bar-wrap"><div class="dl-bar-fill" style="width:28%;background:var(--green)"></div></div><div class="dl-val">28%</div></div>
+            <div class="dl-row"><div class="dl-left"><div class="leg-dot" style="background:var(--purple);width:7px;height:7px;border-radius:50%"></div>Social</div><div class="dl-bar-wrap"><div class="dl-bar-fill" style="width:18%;background:var(--purple)"></div></div><div class="dl-val">18%</div></div>
+            <div class="dl-row"><div class="dl-left"><div class="leg-dot" style="background:var(--amber);width:7px;height:7px;border-radius:50%"></div>Referral</div><div class="dl-bar-wrap"><div class="dl-bar-fill" style="width:9%;background:var(--amber)"></div></div><div class="dl-val">9%</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-row">
+        <div class="table-card">
+          <div class="tc-head"><div class="tc-title">Active campaigns</div><span class="tc-link" onclick="navTo('campaigns')">View all →</span></div>
+          <table>
+            <thead><tr><th>Campaign</th><th>Status</th><th>Reach</th><th>Conv.</th></tr></thead>
+            <tbody>
+              <tr onclick="showCampaign('spring')"><td><div class="td-main"><div class="row-ic">📧</div>Spring Launch</div></td><td style="text-align:center"><span class="pill active">Active</span></td><td class="mono" style="text-align:center">48.2K</td><td class="mono" style="text-align:center;color:var(--green)">6.4%</td></tr>
+              <tr onclick="showCampaign('retarget')"><td><div class="td-main"><div class="row-ic">🎯</div>Retargeting Q2</div></td><td style="text-align:center"><span class="pill active">Active</span></td><td class="mono" style="text-align:center">12.8K</td><td class="mono" style="text-align:center;color:var(--green)">11.2%</td></tr>
+              <tr onclick="showCampaign('mobile')"><td><div class="td-main"><div class="row-ic">📱</div>Mobile Push</div></td><td style="text-align:center"><span class="pill pending">Pending</span></td><td class="mono" style="text-align:center">—</td><td class="mono" style="text-align:center">—</td></tr>
+              <tr onclick="showCampaign('video')"><td><div class="td-main"><div class="row-ic">📺</div>Video Series</div></td><td style="text-align:center"><span class="pill active">Active</span></td><td class="mono" style="text-align:center">89.7K</td><td class="mono" style="text-align:center;color:var(--green)">4.8%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="activity-card">
+          <div class="tc-head"><div class="tc-title">Recent activity</div><span class="tc-link">Mark all read</span></div>
+          <div class="act-item" onclick="showCampaign('spring')"><div class="act-dot green">✓</div><div><div class="act-text"><strong>New order #4821</strong> placed — $149.00</div><div class="act-time">2 min ago</div></div></div>
+          <div class="act-item" onclick="navTo('campaigns')"><div class="act-dot amber">⚠</div><div><div class="act-text"><strong>Campaign budget</strong> "Spring Launch" at 80% of limit</div><div class="act-time">18 min ago</div></div></div>
+          <div class="act-item" onclick="navTo('customers')"><div class="act-dot blue">👤</div><div><div class="act-text"><strong>High-value segment</strong> grew by 284 contacts</div><div class="act-time">1 hr ago</div></div></div>
+          <div class="act-item" onclick="navTo('settings')"><div class="act-dot purple">🔗</div><div><div class="act-text"><strong>Stripe integration</strong> reconnected successfully</div><div class="act-time">2 hr ago</div></div></div>
+          <div class="act-item" onclick="navTo('analytics')"><div class="act-dot green">↑</div><div><div class="act-text"><strong>Revenue milestone</strong> — $80K for April 2025</div><div class="act-time">5 hr ago</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════════ CAMPAIGN DETAIL ═════════════════ -->
+<div class="page" id="page-campaign">
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-title" id="camp-tb-title">Campaign Details</div>
+      <button class="btn-sm-ghost" onclick="navTo('dashboard')">← Dashboard</button>
+      <button class="btn-sm" id="camp-status-btn" onclick="toggleCampStatus()">Pause campaign</button>
+    </div>
+    <div class="content">
+      <button class="back-btn" onclick="navTo('dashboard')">← Back to dashboard</button>
+      <div class="camp-hero">
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:.45rem">
+            <div class="row-ic" id="camp-icon" style="width:36px;height:36px;font-size:1rem">📧</div>
+            <h1 class="camp-title" id="camp-name">Spring Launch</h1>
+          </div>
+          <div class="camp-meta">
+            <span class="pill active" id="camp-pill">Active</span>
+            <span style="font-size:.76rem;color:var(--t3)" id="camp-dates">Mar 15 – Apr 30, 2025</span>
+            <span style="font-size:.76rem;color:var(--t3)" id="camp-type-label">· Email campaign</span>
+          </div>
+        </div>
+        <div class="camp-actions">
+          <button class="btn-ghost">✏ Edit</button>
+          <button class="btn-ghost">⎘ Duplicate</button>
+          <button class="btn-danger" id="pause-btn" onclick="toggleCampStatus()">⏸ Pause</button>
+        </div>
+      </div>
+
+      <div class="c-stats">
+        <div class="cstat"><div class="cstat-label">Reach</div><div class="cstat-val" id="cs-reach">48,210</div><div class="cstat-sub" style="color:var(--green)">↑ 12% this week</div></div>
+        <div class="cstat"><div class="cstat-label">Conversions</div><div class="cstat-val" id="cs-conv">3,086</div><div class="cstat-sub" style="color:var(--green)">6.4% rate</div></div>
+        <div class="cstat"><div class="cstat-label">Revenue</div><div class="cstat-val" id="cs-rev">$24,180</div><div class="cstat-sub" style="color:var(--green)">$7.84/lead</div></div>
+        <div class="cstat"><div class="cstat-label">Budget used</div><div class="cstat-val" id="cs-budget">80%</div><div class="cstat-sub" style="color:var(--amber)" id="cs-budget-sub">$8K of $10K</div></div>
+        <div class="cstat"><div class="cstat-label">Days left</div><div class="cstat-val" id="cs-days">11</div><div class="cstat-sub" style="color:var(--t3)">Ends Apr 30</div></div>
+      </div>
+
+      <div class="camp-grid">
+        <div class="chart-card">
+          <div class="cc-header"><div><div class="cc-title">Daily performance</div><div class="cc-sub">Reach & conversions</div></div></div>
+          <div class="chart-area" style="height:200px"><canvas id="camp-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="cc-header"><div class="cc-title">Campaign details</div></div>
+          <div id="camp-perf-rows"></div>
+        </div>
+      </div>
+
+      <div class="chart-card" style="margin-bottom:1rem">
+        <div class="cc-header"><div class="cc-title">Budget & duration</div></div>
+        <div style="padding-top:.4rem">
+          <div class="prog-row"><div class="prog-label"><span>Budget spent</span><span id="budget-pct-label">80% of $10,000</span></div><div class="prog-track"><div class="prog-fill" id="budget-bar" style="width:80%;background:var(--amber)"></div></div></div>
+          <div class="prog-row"><div class="prog-label"><span>Campaign duration</span><span>67% complete</span></div><div class="prog-track"><div class="prog-fill" style="width:67%;background:var(--blue)"></div></div></div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="cc-header"><div class="cc-title">Target audience</div></div>
+        <div style="padding-top:.4rem" id="camp-audience"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════════ ANALYTICS ═════════════════ -->
+<div class="page" id="page-analytics">
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-title">Analytics</div>
+      <div class="date-pill">📅 Last 30 days ▾</div>
+      <button class="btn-sm-ghost">↓ Export CSV</button>
+      <button class="btn-sm">Schedule report</button>
+    </div>
+    <div class="content">
+      <div class="pg-header">
+        <div><div class="pg-title">Analytics</div><div class="pg-sub">Performance metrics for April 2025</div></div>
+      </div>
+
+      <div class="analytics-kpis">
+        <div class="kpi-card blue"><div class="kpi-val">$84,290</div><div class="kpi-label">Total revenue</div><div class="kpi-trend"><span class="trend-up">↑ 12.4%</span> vs last month</div></div>
+        <div class="kpi-card green"><div class="kpi-val">12,847</div><div class="kpi-label">Unique visitors</div><div class="kpi-trend"><span class="trend-up">↑ 8.1%</span> vs last month</div></div>
+        <div class="kpi-card amber"><div class="kpi-val">3.4%</div><div class="kpi-label">Conversion rate</div><div class="kpi-trend"><span class="trend-down">↓ 0.3%</span> vs last month</div></div>
+        <div class="kpi-card purple"><div class="kpi-val">4m 22s</div><div class="kpi-label">Avg. session duration</div><div class="kpi-trend"><span class="trend-up">↑ 18s</span> vs last month</div></div>
+      </div>
+
+      <div class="analytics-charts">
+        <div class="chart-card">
+          <div class="cc-header"><div><div class="cc-title">Conversion funnel</div><div class="cc-sub">April 2025</div></div></div>
+          <div class="funnel-list" style="margin-top:.75rem">
+            <div class="funnel-row"><span class="funnel-label">Visitors</span><div class="funnel-bar-wrap"><div class="funnel-bar" style="width:100%;background:rgba(61,142,248,.25);color:var(--t2)">12,847</div></div><span class="funnel-val">12,847</span></div>
+            <div class="funnel-row"><span class="funnel-label">Product views</span><div class="funnel-bar-wrap"><div class="funnel-bar" style="width:62%;background:rgba(61,142,248,.3);color:var(--t2)">7,965</div></div><span class="funnel-val">7,965</span></div>
+            <div class="funnel-row"><span class="funnel-label">Add to cart</span><div class="funnel-bar-wrap"><div class="funnel-bar" style="width:28%;background:rgba(61,142,248,.4);color:var(--t2)">3,597</div></div><span class="funnel-val">3,597</span></div>
+            <div class="funnel-row"><span class="funnel-label">Checkout</span><div class="funnel-bar-wrap"><div class="funnel-bar" style="width:15%;background:rgba(61,142,248,.55);color:#fff">1,927</div></div><span class="funnel-val">1,927</span></div>
+            <div class="funnel-row"><span class="funnel-label">Purchase</span><div class="funnel-bar-wrap"><div class="funnel-bar" style="width:11%;background:var(--blue);color:#fff">1,413</div></div><span class="funnel-val">1,413</span></div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="cc-header"><div><div class="cc-title">Top pages</div><div class="cc-sub">By sessions</div></div></div>
+          <div class="top-pages" style="margin-top:.5rem">
+            <div class="page-row"><span class="page-name">/products/headphones</span><div class="page-bar-wrap"><div class="page-bar" style="width:100%"></div></div><span class="page-views">4,821</span></div>
+            <div class="page-row"><span class="page-name">/</span><div class="page-bar-wrap"><div class="page-bar" style="width:78%"></div></div><span class="page-views">3,762</span></div>
+            <div class="page-row"><span class="page-name">/pricing</span><div class="page-bar-wrap"><div class="page-bar" style="width:52%"></div></div><span class="page-views">2,490</span></div>
+            <div class="page-row"><span class="page-name">/about</span><div class="page-bar-wrap"><div class="page-bar" style="width:34%"></div></div><span class="page-views">1,642</span></div>
+            <div class="page-row"><span class="page-name">/blog</span><div class="page-bar-wrap"><div class="page-bar" style="width:24%"></div></div><span class="page-views">1,147</span></div>
+            <div class="page-row"><span class="page-name">/checkout</span><div class="page-bar-wrap"><div class="page-bar" style="width:19%"></div></div><span class="page-views">912</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="cc-header">
+          <div><div class="cc-title">Revenue trend</div><div class="cc-sub">Daily — April 2025</div></div>
+          <div class="chart-tabs">
+            <button class="chart-tab">7D</button><button class="chart-tab active">1M</button>
+            <button class="chart-tab">3M</button><button class="chart-tab">1Y</button>
+          </div>
+        </div>
+        <div class="chart-area" style="height:240px"><canvas id="analytics-chart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════════ CUSTOMERS ═════════════════ -->
+<div class="page" id="page-customers">
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-title">Customers</div>
+      <div class="tb-search">🔍 <span>Search customers...</span></div>
+      <button class="btn-sm-ghost">↓ Export</button>
+      <button class="btn-sm">+ Add customer</button>
+    </div>
+    <div class="content">
+      <div class="pg-header">
+        <div><div class="pg-title">Customers</div><div class="pg-sub">12,847 total customers</div></div>
+      </div>
+      <div class="table-card" style="margin-bottom:1.5rem">
+        <div class="tc-head"><div class="tc-title">All customers</div><span class="tc-link">View segments</span></div>
+        <table>
+          <thead><tr><th>Customer</th><th>Joined</th><th>Orders</th><th>LTV</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr onclick="showCustomer('emma')"><td><div class="td-main"><div class="row-ic">👤</div><div><div>Emma Watson</div><div style="font-size:.7rem;color:var(--t3)">emma@watson.co</div></div></div></td><td class="mono" style="text-align:center">Jan 2024</td><td class="mono" style="text-align:center">14</td><td class="mono" style="text-align:center;color:var(--green)">$2,840</td><td style="text-align:center"><span class="pill active">Active</span></td></tr>
+            <tr onclick="showCustomer('james')"><td><div class="td-main"><div class="row-ic">👤</div><div><div>James Park</div><div style="font-size:.7rem;color:var(--t3)">j.park@gmail.com</div></div></div></td><td class="mono" style="text-align:center">Mar 2024</td><td class="mono" style="text-align:center">7</td><td class="mono" style="text-align:center;color:var(--green)">$1,490</td><td style="text-align:center"><span class="pill active">Active</span></td></tr>
+            <tr onclick="showCustomer('sofia')"><td><div class="td-main"><div class="row-ic">👤</div><div><div>Sofia Reyes</div><div style="font-size:.7rem;color:var(--t3)">sofia.r@design.io</div></div></div></td><td class="mono" style="text-align:center">Jun 2023</td><td class="mono" style="text-align:center">22</td><td class="mono" style="text-align:center;color:var(--green)">$5,120</td><td style="text-align:center"><span class="pill active">Active</span></td></tr>
+            <tr onclick="showCustomer('alex')"><td><div class="td-main"><div class="row-ic">👤</div><div><div>Alex Chen</div><div style="font-size:.7rem;color:var(--t3)">achen@corp.com</div></div></div></td><td class="mono" style="text-align:center">Sep 2024</td><td class="mono" style="text-align:center">3</td><td class="mono" style="text-align:center;color:var(--amber)">$340</td><td style="text-align:center"><span class="pill pending">At risk</span></td></tr>
+            <tr onclick="showCustomer('maria')"><td><div class="td-main"><div class="row-ic">👤</div><div><div>Maria García</div><div style="font-size:.7rem;color:var(--t3)">m.garcia@email.es</div></div></div></td><td class="mono" style="text-align:center">Feb 2024</td><td class="mono" style="text-align:center">11</td><td class="mono" style="text-align:center;color:var(--green)">$2,210</td><td style="text-align:center"><span class="pill active">Active</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════════ CUSTOMER PROFILE ═════════════════ -->
+<div class="page" id="page-customer-profile">
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-title">Customer Profile</div>
+      <button class="btn-sm-ghost" onclick="navTo('customers')">← Customers</button>
+      <button class="btn-sm">Send email</button>
+    </div>
+    <div class="content">
+      <button class="back-btn" onclick="navTo('customers')">← Back to customers</button>
+      <div class="customer-layout">
+        <div>
+          <div class="cust-card">
+            <div class="cust-av" id="cp-av">EW</div>
+            <div class="cust-name" id="cp-name">Emma Watson</div>
+            <div class="cust-email" id="cp-email">emma@watson.co</div>
+            <div class="cust-badges" id="cp-badges">
+              <span class="cust-badge gold">⭐ VIP</span>
+              <span class="cust-badge verified">✓ Verified</span>
+            </div>
+            <div class="cust-stat"><span>Member since</span><span id="cp-since">Jan 2024</span></div>
+            <div class="cust-stat"><span>Total orders</span><span id="cp-orders">14</span></div>
+            <div class="cust-stat"><span>Lifetime value</span><span id="cp-ltv" style="color:var(--green)">$2,840</span></div>
+            <div class="cust-stat"><span>Avg. order</span><span id="cp-avg">$202.86</span></div>
+            <div class="cust-stat"><span>Last purchase</span><span id="cp-last">Apr 12, 2025</span></div>
+            <div class="cust-stat"><span>Location</span><span id="cp-loc">San Francisco, CA</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="chart-card" style="margin-bottom:1rem">
+            <div class="cc-header"><div class="cc-title">Order history</div><div class="cc-sub" id="cp-order-count">14 orders · $2,840 total</div></div>
+            <div class="order-timeline" id="cp-orders-list"></div>
+          </div>
+          <div class="chart-card">
+            <div class="cc-header"><div class="cc-title">Customer notes</div></div>
+            <textarea style="width:100%;background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:.75rem;color:var(--t1);font-size:.82rem;font-family:'Plus Jakarta Sans',sans-serif;resize:vertical;min-height:100px;outline:none;line-height:1.6;margin-top:.25rem" placeholder="Add notes about this customer..." id="cp-notes"></textarea>
+            <button class="btn-sm" style="margin-top:.6rem" onclick="this.textContent='✓ Saved!';setTimeout(()=>this.textContent='Save notes',2000)">Save notes</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════════ SETTINGS ═════════════════ -->
+<div class="page" id="page-settings">
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-title">Settings</div>
+      <button class="btn-sm-ghost" onclick="navTo('dashboard')">← Dashboard</button>
+    </div>
+    <div class="content">
+      <div class="pg-header"><div><div class="pg-title">Settings</div><div class="pg-sub">Manage your account and workspace</div></div></div>
+      <div class="settings-layout">
+        <div class="settings-nav">
+          <div class="set-nav-item active" onclick="setTab(this,'profile')">👤 Profile</div>
+          <div class="set-nav-item" onclick="setTab(this,'notifications')">🔔 Notifications</div>
+          <div class="set-nav-item" onclick="setTab(this,'security')">🔒 Security</div>
+          <div class="set-nav-item" onclick="setTab(this,'billing')">💳 Billing</div>
+          <div class="set-nav-item" onclick="setTab(this,'integrations')">🔗 Integrations</div>
+          <div class="set-nav-item" onclick="setTab(this,'team')">👥 Team</div>
+        </div>
+        <div>
+          <div class="set-panel active" id="sp-profile">
+            <div class="set-card">
+              <h3>Profile information</h3><p>Update your name, photo, and personal details.</p>
+              <div class="av-edit"><div class="av-lg">JD</div><div><button class="btn-upload">Upload photo</button><div style="font-size:.7rem;color:var(--t3);margin-top:.3rem">JPG, PNG. Max 2MB.</div></div></div>
+              <div class="form-row-2">
+                <div class="set-field"><label class="set-label">First name</label><input class="set-input" value="Jordan"></div>
+                <div class="set-field"><label class="set-label">Last name</label><input class="set-input" value="Davis"></div>
+              </div>
+              <div class="set-field"><label class="set-label">Email address</label><input class="set-input" type="email" value="jordan@company.com"></div>
+              <div class="set-field"><label class="set-label">Role</label><input class="set-input" value="Admin" disabled style="opacity:.45;cursor:not-allowed"></div>
+              <div class="set-field"><label class="set-label">Timezone</label><select class="set-select"><option>America/New_York (EST)</option><option>America/Los_Angeles (PST)</option><option selected>Europe/Berlin (CET)</option><option>Asia/Tokyo (JST)</option></select></div>
+              <button class="btn-save" onclick="saved(this)">Save changes</button>
+            </div>
+          </div>
+
+          <div class="set-panel" id="sp-notifications">
+            <div class="set-card">
+              <h3>Email notifications</h3><p>Control which events trigger emails.</p>
+              <div class="set-row"><div><div class="set-row-label">Campaign reports</div><div class="set-row-sub">Weekly performance summaries</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="set-row"><div><div class="set-row-label">Budget alerts</div><div class="set-row-sub">When a campaign reaches 80% of budget</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="set-row"><div><div class="set-row-label">New orders</div><div class="set-row-sub">Real-time notification for each sale</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+              <div class="set-row"><div><div class="set-row-label">Security alerts</div><div class="set-row-sub">Login from new device or location</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="set-row"><div><div class="set-row-label">Product updates</div><div class="set-row-sub">New features and changelog</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+            </div>
+          </div>
+
+          <div class="set-panel" id="sp-security">
+            <div class="set-card">
+              <h3>Change password</h3><p>Use a strong, unique password you don't use elsewhere.</p>
+              <div class="set-field"><label class="set-label">Current password</label><input class="set-input" type="password" placeholder="••••••••"></div>
+              <div class="set-field"><label class="set-label">New password</label><input class="set-input" type="password" placeholder="8+ characters"></div>
+              <div class="set-field"><label class="set-label">Confirm password</label><input class="set-input" type="password" placeholder="Repeat new password"></div>
+              <button class="btn-save" onclick="saved(this)">Update password</button>
+            </div>
+            <div class="set-card">
+              <h3>Two-factor authentication</h3><p>Add an extra layer of security.</p>
+              <div class="set-row"><div><div class="set-row-label">Authenticator app</div><div class="set-row-sub">Google Authenticator or Authy</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="set-row"><div><div class="set-row-label">SMS backup</div><div class="set-row-sub">+1 (555) *** **91</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+            </div>
+          </div>
+
+          <div class="set-panel" id="sp-billing">
+            <div class="set-card">
+              <h3>Current plan</h3><p>You're on <strong style="color:var(--t1)">Pro</strong> — renews May 19, 2025.</p>
+              <div style="background:var(--s2);border:1px solid var(--b1);border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:1.1rem;display:flex;justify-content:space-between;align-items:center">
+                <div><div style="font-weight:600">Pro plan</div><div style="font-size:.75rem;color:var(--t3);margin-top:2px">$49/month · billed monthly</div></div>
+                <div style="font-size:1.35rem;font-weight:700;color:var(--blue)">$49</div>
+              </div>
+              <div style="display:flex;gap:.6rem">
+                <button class="btn-save">Upgrade to Enterprise</button>
+                <button class="btn-ghost">Cancel plan</button>
+              </div>
+            </div>
+            <div class="set-card">
+              <h3>Payment method</h3><p>Visa ending in 4242 · Expires 12/26</p>
+              <button class="btn-upload">Update payment method</button>
+            </div>
+          </div>
+
+          <div class="set-panel" id="sp-integrations">
+            <div class="set-card">
+              <h3>Connected integrations</h3><p>Manage your third-party connections.</p>
+              <div class="int-row"><div class="int-name">💳 Stripe<div class="int-status connected">Connected · synced 2 min ago</div></div><button class="btn-ghost">Disconnect</button></div>
+              <div class="int-row"><div class="int-name">📧 Mailchimp<div class="int-status connected">Connected · 48K contacts</div></div><button class="btn-ghost">Disconnect</button></div>
+              <div class="int-row"><div class="int-name">💬 Slack<div class="int-status connected">Connected · #alerts</div></div><button class="btn-ghost">Disconnect</button></div>
+              <div class="int-row"><div class="int-name">📊 Google Analytics<div class="int-status disconnected">Not connected</div></div><button class="btn-save">Connect</button></div>
+              <div class="int-row"><div class="int-name">🛒 Shopify<div class="int-status disconnected">Not connected</div></div><button class="btn-save">Connect</button></div>
+            </div>
+          </div>
+
+          <div class="set-panel" id="sp-team">
+            <div class="set-card">
+              <h3>Team members</h3><p>Manage who has access to your workspace.</p>
+              <div class="int-row"><div class="int-name" style="display:flex;align-items:center;gap:10px"><div class="user-av" style="width:32px;height:32px;font-size:.72rem">JD</div><div>Jordan Davis<div style="font-size:.72rem;color:var(--t3)">jordan@co.com · Admin</div></div></div><span class="pill active" style="margin-left:auto">You</span></div>
+              <div class="int-row"><div class="int-name" style="display:flex;align-items:center;gap:10px"><div class="user-av" style="width:32px;height:32px;font-size:.72rem;background:linear-gradient(135deg,var(--green),var(--blue))">SR</div><div>Sarah R.<div style="font-size:.72rem;color:var(--t3)">sarah@co.com · Editor</div></div></div><button class="btn-ghost">Manage</button></div>
+              <div class="int-row"><div class="int-name" style="display:flex;align-items:center;gap:10px"><div class="user-av" style="width:32px;height:32px;font-size:.72rem;background:linear-gradient(135deg,var(--amber),var(--red))">MK</div><div>Marcus K.<div style="font-size:.72rem;color:var(--t3)">marcus@co.com · Viewer</div></div></div><button class="btn-ghost">Manage</button></div>
+              <div style="margin-top:1rem"><button class="btn-save">+ Invite team member</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CAMPAIGNS LIST PAGE -->
+<div class="page" id="page-campaigns">
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-title">Campaigns</div>
+      <button class="btn-sm-ghost" onclick="navTo('dashboard')">← Dashboard</button>
+      <button class="btn-sm">+ New campaign</button>
+    </div>
+    <div class="content">
+      <div class="pg-header"><div><div class="pg-title">Campaigns</div><div class="pg-sub">5 campaigns · click any row for details</div></div></div>
+      <div class="table-card">
+        <div class="tc-head"><div class="tc-title">All campaigns</div></div>
+        <table>
+          <thead><tr><th>Campaign</th><th>Status</th><th>Reach</th><th>Conv.</th><th>Revenue</th><th>Budget</th></tr></thead>
+          <tbody>
+            <tr onclick="showCampaign('spring')"><td><div class="td-main"><div class="row-ic">📧</div>Spring Launch</div></td><td style="text-align:center"><span class="pill active">Active</span></td><td class="mono" style="text-align:center">48.2K</td><td class="mono" style="text-align:center;color:var(--green)">6.4%</td><td class="mono" style="text-align:center;color:var(--green)">$24,180</td><td class="mono" style="text-align:center;color:var(--amber)">80%</td></tr>
+            <tr onclick="showCampaign('retarget')"><td><div class="td-main"><div class="row-ic">🎯</div>Retargeting Q2</div></td><td style="text-align:center"><span class="pill active">Active</span></td><td class="mono" style="text-align:center">12.8K</td><td class="mono" style="text-align:center;color:var(--green)">11.2%</td><td class="mono" style="text-align:center;color:var(--green)">$11,490</td><td class="mono" style="text-align:center">42%</td></tr>
+            <tr onclick="showCampaign('mobile')"><td><div class="td-main"><div class="row-ic">📱</div>Mobile Push</div></td><td style="text-align:center"><span class="pill pending">Pending</span></td><td class="mono" style="text-align:center">—</td><td class="mono" style="text-align:center">—</td><td class="mono" style="text-align:center">$0</td><td class="mono" style="text-align:center">0%</td></tr>
+            <tr onclick="showCampaign('display')"><td><div class="td-main"><div class="row-ic">🌐</div>Display Apr</div></td><td style="text-align:center"><span class="pill paused">Paused</span></td><td class="mono" style="text-align:center">31.4K</td><td class="mono" style="text-align:center;color:var(--t2)">2.1%</td><td class="mono" style="text-align:center;color:var(--t2)">$5,280</td><td class="mono" style="text-align:center">55%</td></tr>
+            <tr onclick="showCampaign('video')"><td><div class="td-main"><div class="row-ic">📺</div>Video Series</div></td><td style="text-align:center"><span class="pill active">Active</span></td><td class="mono" style="text-align:center">89.7K</td><td class="mono" style="text-align:center;color:var(--green)">4.8%</td><td class="mono" style="text-align:center;color:var(--green)">$34,440</td><td class="mono" style="text-align:center;color:var(--red)">91%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATIONS PANEL -->
+<div class="notif-overlay" id="notif-overlay" onclick="closeNotifs()"></div>
+<div class="notif-panel" id="notif-panel" style="display:none">
+  <div class="notif-header">
+    <span class="notif-title">Notifications <span style="font-size:.7rem;color:var(--t3);font-weight:400">(5 unread)</span></span>
+    <div style="display:flex;align-items:center;gap:.85rem">
+      <span class="mark-all" onclick="markAll()">Mark all read</span>
+      <button class="notif-close" onclick="closeNotifs()">✕</button>
+    </div>
+  </div>
+  <div class="notif-item unread" onclick="notifClick('spring')"><div class="notif-ic act-dot amber">⚠</div><div class="notif-body"><div class="notif-text"><strong>Budget alert:</strong> Spring Launch campaign has reached 80% of its $10K budget.</div><div class="notif-time">18 min ago</div></div><div class="notif-unread-dot"></div></div>
+  <div class="notif-item unread" onclick="notifClick('customers')"><div class="notif-ic act-dot green">✓</div><div class="notif-body"><div class="notif-text"><strong>New order #4821</strong> placed by Emma Watson — $149.00</div><div class="notif-time">2 min ago</div></div><div class="notif-unread-dot"></div></div>
+  <div class="notif-item unread" onclick="notifClick('analytics')"><div class="notif-ic act-dot blue">📈</div><div class="notif-body"><div class="notif-text"><strong>Revenue milestone:</strong> April has crossed $80,000 — your best month ever.</div><div class="notif-time">5 hr ago</div></div><div class="notif-unread-dot"></div></div>
+  <div class="notif-item unread" onclick="notifClick('settings')"><div class="notif-ic act-dot purple">🔗</div><div class="notif-body"><div class="notif-text"><strong>Stripe reconnected</strong> — payment data is syncing normally again.</div><div class="notif-time">2 hr ago</div></div><div class="notif-unread-dot"></div></div>
+  <div class="notif-item unread" onclick="notifClick('video')"><div class="notif-ic act-dot red">⚠</div><div class="notif-body"><div class="notif-text"><strong>Video Series</strong> is at 91% of its budget — consider increasing or pausing.</div><div class="notif-time">3 hr ago</div></div><div class="notif-unread-dot"></div></div>
+  <div class="notif-item" onclick="notifClick('customers')"><div class="notif-ic act-dot blue">👥</div><div class="notif-body"><div class="notif-text">High-value customer segment grew by <strong>284 contacts</strong> this week.</div><div class="notif-time">Yesterday</div></div></div>
+  <div class="notif-item" onclick="notifClick('analytics')"><div class="notif-ic act-dot green">📊</div><div class="notif-body"><div class="notif-text">Your weekly analytics report is ready — 12.4% revenue increase vs. last week.</div><div class="notif-time">Yesterday</div></div></div>
+</div>
+
+<script>
+/* ── DATA ── */
+const campaigns = {
+  spring:{name:'Spring Launch',icon:'📧',status:'active',dates:'Mar 15 – Apr 30, 2025',type:'Email campaign',reach:'48,210',conv:'3,086',rev:'$24,180',budget:'80%',budgetSub:'$8K of $10K',days:'11',open:'32.4%',click:'8.1%',unsub:'0.3%',perf:[{l:'Type',v:'Email'},{l:'Open rate',v:'32.4%'},{l:'Click rate',v:'8.1%'},{l:'Unsubscribes',v:'0.3%'},{l:'Created by',v:'Jordan Davis'}],audience:['High-value leads','Age 25–44','US & Canada','Returning visitors','Desktop users'],bpct:80},
+  retarget:{name:'Retargeting Q2',icon:'🎯',status:'active',dates:'Apr 1 – Apr 30, 2025',type:'Display · Retargeting',reach:'12,810',conv:'1,437',rev:'$11,490',budget:'42%',budgetSub:'$4.2K of $10K',days:'11',open:'—',click:'11.2%',unsub:'—',perf:[{l:'Type',v:'Display'},{l:'Click rate',v:'11.2%'},{l:'CPC',v:'$0.38'},{l:'Impressions',v:'186K'},{l:'Created by',v:'Sarah R.'}],audience:['Cart abandoners','Prev. purchasers','Mobile users','Age 18–35'],bpct:42},
+  mobile:{name:'Mobile Push',icon:'📱',status:'pending',dates:'Apr 20 – May 15, 2025',type:'Push notification',reach:'—',conv:'—',rev:'$0',budget:'0%',budgetSub:'$0 of $5K',days:'26',open:'—',click:'—',unsub:'—',perf:[{l:'Type',v:'Push notification'},{l:'Status',v:'Pending approval'},{l:'Target device',v:'iOS + Android'},{l:'Scheduled',v:'Apr 20, 9:00 AM'},{l:'Created by',v:'Marcus K.'}],audience:['Mobile app users','Opted-in subscribers','Geo: Major US cities'],bpct:0},
+  display:{name:'Display Apr',icon:'🌐',status:'paused',dates:'Apr 1 – Apr 30, 2025',type:'Display advertising',reach:'31,400',conv:'660',rev:'$5,280',budget:'55%',budgetSub:'$5.5K of $10K',days:'11',open:'—',click:'2.1%',unsub:'—',perf:[{l:'Type',v:'Display'},{l:'Click rate',v:'2.1%'},{l:'CPC',v:'$1.24'},{l:'Impressions',v:'1.49M'},{l:'Created by',v:'Jordan Davis'}],audience:['Broad audience','Age 18–55','Worldwide'],bpct:55},
+  video:{name:'Video Series',icon:'📺',status:'active',dates:'Mar 1 – Apr 30, 2025',type:'Video advertising',reach:'89,700',conv:'4,305',rev:'$34,440',budget:'91%',budgetSub:'$9.1K of $10K',days:'11',open:'—',click:'4.8%',unsub:'—',perf:[{l:'Type',v:'Video'},{l:'Click rate',v:'4.8%'},{l:'View rate',v:'62%'},{l:'Avg. watch time',v:'1m 24s'},{l:'Created by',v:'Sarah R.'}],audience:['Engaged viewers','YouTube remarketing','Age 22–40','Lookalike audience'],bpct:91}
+};
+
+const customers = {
+  emma:{av:'EW',name:'Emma Watson',email:'emma@watson.co',badges:['⭐ VIP','✓ Verified'],since:'Jan 2024',orders:14,ltv:'$2,840',avg:'$202.86',last:'Apr 12, 2025',loc:'San Francisco, CA',orderList:[{icon:'🎧',id:'#4821',desc:'Orin Pro X Wireless',date:'Apr 12, 2025',amt:'$329'},{icon:'🎒',id:'#4620',desc:'Orin Pro Case × 2',date:'Feb 28, 2025',amt:'$98'},{icon:'🔊',id:'#4405',desc:'Orin Pocket Speaker',date:'Jan 15, 2025',amt:'$129'},{icon:'🎧',id:'#4102',desc:'Orin Air Wireless',date:'Nov 22, 2024',amt:'$249'}]},
+  james:{av:'JP',name:'James Park',email:'j.park@gmail.com',badges:['✓ Verified'],since:'Mar 2024',orders:7,ltv:'$1,490',avg:'$212.86',last:'Apr 5, 2025',loc:'Seattle, WA',orderList:[{icon:'🔊',id:'#4790',desc:'Orin Pocket Speaker',date:'Apr 5, 2025',amt:'$129'},{icon:'🎧',id:'#4510',desc:'Orin Pro X Wireless',date:'Mar 1, 2025',amt:'$329'},{icon:'🔌',id:'#4320',desc:'USB-C Cable × 3',date:'Jan 8, 2025',amt:'$57'}]},
+  sofia:{av:'SR',name:'Sofia Reyes',email:'sofia.r@design.io',badges:['⭐ VIP','👑 Top 1%','✓ Verified'],since:'Jun 2023',orders:22,ltv:'$5,120',avg:'$232.73',last:'Apr 18, 2025',loc:'New York, NY',orderList:[{icon:'🎧',id:'#4838',desc:'Orin Pro X Wireless',date:'Apr 18, 2025',amt:'$329'},{icon:'🎵',id:'#4750',desc:'Replacement Ear Pads × 2',date:'Mar 22, 2025',amt:'$78'},{icon:'🔊',id:'#4620',desc:'Orin Compact Speaker',date:'Feb 10, 2025',amt:'$129'}]},
+  alex:{av:'AC',name:'Alex Chen',email:'achen@corp.com',badges:['⚠ At risk'],since:'Sep 2024',orders:3,ltv:'$340',avg:'$113.33',last:'Dec 4, 2024',loc:'Austin, TX',orderList:[{icon:'🔌',id:'#4111',desc:'USB-C Cable',date:'Dec 4, 2024',amt:'$19'},{icon:'🎵',id:'#3982',desc:'Replacement Ear Pads',date:'Oct 22, 2024',amt:'$39'},{icon:'🎧',id:'#3840',desc:'Orin Air Wireless',date:'Sep 30, 2024',amt:'$249'}]},
+  maria:{av:'MG',name:'Maria García',email:'m.garcia@email.es',badges:['⭐ VIP','✓ Verified'],since:'Feb 2024',orders:11,ltv:'$2,210',avg:'$200.91',last:'Apr 14, 2025',loc:'Madrid, Spain',orderList:[{icon:'🎧',id:'#4815',desc:'Orin Pro X Wireless',date:'Apr 14, 2025',amt:'$329'},{icon:'🎒',id:'#4680',desc:'Orin Pro Case',date:'Mar 5, 2025',amt:'$49'},{icon:'🔊',id:'#4520',desc:'Orin Pocket Speaker',date:'Jan 30, 2025',amt:'$129'}]}
+};
+
+let campChart = null;
+
+/* ── ROUTING ── */
+function goPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const el = document.getElementById('page-'+id);
+  if(el){ el.classList.add('active'); window.scrollTo(0,0); }
+}
+
+function navTo(id){
+  document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('active'));
+  const nav = document.getElementById('nav-'+id);
+  if(nav) nav.classList.add('active');
+  goPage(id);
+  if(id==='dashboard' && !window._chartsReady) initCharts();
+  if(id==='analytics') initAnalyticsChart();
+}
+
+/* ── CAMPAIGN ── */
+function showCampaign(key){
+  const d = campaigns[key];
+  if(!d) return;
+  document.getElementById('camp-tb-title').textContent = d.name;
+  document.getElementById('camp-icon').textContent = d.icon;
+  document.getElementById('camp-name').textContent = d.name;
+  document.getElementById('camp-dates').textContent = d.dates;
+  document.getElementById('camp-type-label').textContent = '· ' + d.type;
+  document.getElementById('cs-reach').textContent = d.reach;
+  document.getElementById('cs-conv').textContent = d.conv;
+  document.getElementById('cs-rev').textContent = d.rev;
+  document.getElementById('cs-budget').textContent = d.budget;
+  document.getElementById('cs-budget-sub').textContent = d.budgetSub;
+  document.getElementById('cs-days').textContent = d.days;
+  const pill = document.getElementById('camp-pill');
+  pill.textContent = d.status.charAt(0).toUpperCase() + d.status.slice(1);
+  pill.className = 'pill ' + d.status;
+  document.getElementById('budget-pct-label').textContent = d.budget + ' of $10,000';
+  document.getElementById('budget-bar').style.width = d.bpct + '%';
+  document.getElementById('budget-bar').style.background = d.bpct >= 80 ? 'var(--amber)' : 'var(--green)';
+  document.getElementById('camp-perf-rows').innerHTML = d.perf.map(r=>`<div class="perf-row"><span class="perf-label">${r.l}</span><span class="perf-val">${r.v}</span></div>`).join('');
+  document.getElementById('camp-audience').innerHTML = d.audience.map(a=>`<span class="aud-tag">${a}</span>`).join('');
+  document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('active'));
+  document.getElementById('nav-campaigns').classList.add('active');
+  goPage('campaign');
+  setTimeout(initCampChart, 100);
+}
+
+function toggleCampStatus(){
+  const pill = document.getElementById('camp-pill');
+  const btn = document.getElementById('pause-btn');
+  if(pill.classList.contains('active')){pill.textContent='Paused';pill.className='pill paused';btn.textContent='▶ Resume'}
+  else{pill.textContent='Active';pill.className='pill active';btn.textContent='⏸ Pause'}
+}
+
+/* ── CUSTOMER ── */
+function showCustomer(key){
+  const d = customers[key];
+  if(!d) return;
+  document.getElementById('cp-av').textContent = d.av;
+  document.getElementById('cp-name').textContent = d.name;
+  document.getElementById('cp-email').textContent = d.email;
+  document.getElementById('cp-since').textContent = d.since;
+  document.getElementById('cp-orders').textContent = d.orders;
+  document.getElementById('cp-ltv').textContent = d.ltv;
+  document.getElementById('cp-avg').textContent = d.avg;
+  document.getElementById('cp-last').textContent = d.last;
+  document.getElementById('cp-loc').textContent = d.loc;
+  document.getElementById('cp-order-count').textContent = `${d.orders} orders · ${d.ltv} total`;
+  const badgeCols = {' VIP':'cust-badge gold','Top 1%':'cust-badge vip','✓ Verified':'cust-badge verified','At risk':'cust-badge'};
+  document.getElementById('cp-badges').innerHTML = d.badges.map(b=>{
+    const cls = Object.entries(badgeCols).find(([k])=>b.includes(k))?.[1] || 'cust-badge';
+    return `<span class="${cls}">${b}</span>`;
+  }).join('');
+  document.getElementById('cp-orders-list').innerHTML = d.orderList.map(o=>`
+    <div class="order-row">
+      <div class="order-ic">${o.icon}</div>
+      <div><div class="order-id">${o.id} — ${o.desc}</div><div class="order-meta">${o.date}</div></div>
+      <div class="order-amt">${o.amt}</div>
+    </div>`).join('');
+  document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('active'));
+  document.getElementById('nav-customers').classList.add('active');
+  goPage('customer-profile');
+}
+
+/* ── SETTINGS ── */
+function setTab(el, id){
+  document.querySelectorAll('.set-nav-item').forEach(i=>i.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.set-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('sp-'+id).classList.add('active');
+}
+
+function saved(btn){ const o=btn.textContent; btn.textContent='✓ Saved!'; btn.style.background='var(--green)'; setTimeout(()=>{btn.textContent=o;btn.style.background='';},2000); }
+
+/* ── NOTIFICATIONS ── */
+function openNotifs(){
+  document.getElementById('notif-panel').style.display='block';
+  document.getElementById('notif-overlay').classList.add('show');
+}
+function closeNotifs(){
+  document.getElementById('notif-panel').style.display='none';
+  document.getElementById('notif-overlay').classList.remove('show');
+}
+function markAll(){ document.querySelectorAll('.notif-item.unread').forEach(i=>{i.classList.remove('unread');const d=i.querySelector('.notif-unread-dot');if(d)d.remove();}); }
+function notifClick(dest){ closeNotifs(); if(dest==='spring'||dest==='video') showCampaign(dest); else navTo(dest); }
+
+/* ── CHARTS ── */
+function initCharts(){
+  window._chartsReady = true;
+  const rCtx = document.getElementById('rev-chart').getContext('2d');
+  const labels = Array.from({length:19},(_,i)=>`Apr ${i+1}`);
+  new Chart(rCtx, {type:'line',data:{labels,datasets:[
+    {label:'Revenue',data:[3200,4100,3800,5200,4800,6100,5500,7200,6800,8100,7400,9200,8500,10100,9200,11500,10800,12200,11800],borderColor:'#3d8ef8',backgroundColor:'rgba(61,142,248,0.06)',borderWidth:2,tension:0.4,fill:true,pointRadius:0,pointHoverRadius:5,yAxisID:'y'},
+    {label:'Orders',data:[48,62,55,78,70,90,82,105,98,115,108,132,125,148,135,168,158,180,172],borderColor:'#22d3a5',backgroundColor:'transparent',borderWidth:2,tension:0.4,fill:false,pointRadius:0,pointHoverRadius:5,yAxisID:'y1'}
+  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{backgroundColor:'#181c22',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,titleColor:'#8b9099',bodyColor:'#e8eaed',padding:9,callbacks:{label:ctx=>ctx.datasetIndex===0?` $${ctx.parsed.y.toLocaleString()}`:` ${ctx.parsed.y} orders`}}},scales:{x:{grid:{color:'rgba(255,255,255,0.03)'},ticks:{color:'#4f555f',font:{size:10,family:'IBM Plex Mono'},maxTicksLimit:7},border:{display:false}},y:{position:'left',grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#4f555f',font:{size:10,family:'IBM Plex Mono'},callback:v=>'$'+(v/1000).toFixed(0)+'k'},border:{display:false}},y1:{position:'right',grid:{display:false},ticks:{color:'#4f555f',font:{size:10,family:'IBM Plex Mono'}},border:{display:false}}}}});
+  const dCtx = document.getElementById('donut-chart').getContext('2d');
+  new Chart(dCtx, {type:'doughnut',data:{datasets:[{data:[45,28,18,9],backgroundColor:['#3d8ef8','#22d3a5','#a78bfa','#f59e0b'],borderColor:'#111418',borderWidth:3,hoverOffset:6}]},options:{responsive:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{enabled:false}}}});
+  document.querySelectorAll('.chart-tab').forEach(tab=>{tab.onclick=()=>{tab.closest('.chart-tabs').querySelectorAll('.chart-tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active')}});
+}
+
+function initCampChart(){
+  const ctx = document.getElementById('camp-chart')?.getContext('2d');
+  if(!ctx) return;
+  if(campChart) campChart.destroy();
+  campChart = new Chart(ctx, {type:'bar',data:{labels:['Apr 1','Apr 5','Apr 8','Apr 11','Apr 14','Apr 17','Apr 19'],datasets:[{label:'Reach',data:[5200,7800,9100,8400,10200,9800,7710],backgroundColor:'rgba(61,142,248,0.35)',borderColor:'#3d8ef8',borderWidth:1,borderRadius:4},{label:'Conversions',data:[320,490,580,540,650,620,490],backgroundColor:'rgba(34,211,165,0.35)',borderColor:'#22d3a5',borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#181c22',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,titleColor:'#8b9099',bodyColor:'#e8eaed',padding:8}},scales:{x:{grid:{color:'rgba(255,255,255,0.03)'},ticks:{color:'#4f555f',font:{size:10}},border:{display:false}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#4f555f',font:{size:10}},border:{display:false}}}}});
+}
+
+function initAnalyticsChart(){
+  setTimeout(()=>{
+    const ctx = document.getElementById('analytics-chart')?.getContext('2d');
+    if(!ctx || ctx._chartInited) return;
+    ctx._chartInited = true;
+    new Chart(ctx, {type:'line',data:{labels:Array.from({length:19},(_,i)=>`Apr ${i+1}`),datasets:[{label:'Revenue',data:[3200,4100,3800,5200,4800,6100,5500,7200,6800,8100,7400,9200,8500,10100,9200,11500,10800,12200,11800],borderColor:'#a78bfa',backgroundColor:'rgba(167,139,250,0.06)',borderWidth:2,tension:0.4,fill:true,pointRadius:0,pointHoverRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#181c22',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,bodyColor:'#e8eaed',padding:9}},scales:{x:{grid:{color:'rgba(255,255,255,0.03)'},ticks:{color:'#4f555f',font:{size:10,family:'IBM Plex Mono'},maxTicksLimit:7},border:{display:false}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#4f555f',font:{size:10,family:'IBM Plex Mono'},callback:v=>'$'+(v/1000).toFixed(0)+'k'},border:{display:false}}}}});
+  }, 120);
+}
+
+// Init on load
+window.addEventListener('load', ()=>{ navTo('dashboard'); });
+</script>
+</body>
+</html>

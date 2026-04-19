@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fabos — Frontend Developer Portfolio</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080a0d;--s1:#0f1217;--s2:#161b22;--s3:#1e242d;
+  --text:#e2e8f0;--ts:#8892a0;--tm:#4a5568;
+  --accent:#e8c547;--accent-dim:rgba(232,197,71,0.12);--accent-glow:rgba(232,197,71,0.25);
+  --border:rgba(255,255,255,0.06);--border-h:rgba(255,255,255,0.12);
+}
+html{scroll-behavior:smooth}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden;cursor:none}
+
+/* CURSOR */
+.cursor{position:fixed;width:8px;height:8px;background:var(--accent);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform 0.08s,width 0.25s,height 0.25s,background 0.25s}
+.cursor-ring{position:fixed;width:32px;height:32px;border:1px solid rgba(232,197,71,0.4);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:width 0.3s,height 0.3s,opacity 0.3s,border-color 0.3s}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:1.5rem 5vw;border-bottom:1px solid transparent;transition:all 0.4s}
+nav.scrolled{background:rgba(8,10,13,0.92);backdrop-filter:blur(16px);border-color:var(--border)}
+.nav-name{font-family:'Fraunces',serif;font-size:1.2rem;font-weight:400;letter-spacing:0.02em;color:var(--text)}
+.nav-name span{color:var(--accent);font-style:italic}
+.nav-links{display:flex;align-items:center;gap:2.5rem}
+.nav-link{font-size:0.78rem;color:var(--ts);letter-spacing:0.1em;text-transform:uppercase;text-decoration:none;transition:color 0.2s;cursor:none}
+.nav-link:hover{color:var(--accent)}
+.nav-cta{border:1px solid var(--accent);color:var(--accent);padding:0.42rem 1.1rem;border-radius:4px;font-size:0.73rem;letter-spacing:0.1em;text-transform:uppercase;text-decoration:none;transition:all 0.2s;cursor:none}
+.nav-cta:hover{background:var(--accent);color:var(--bg)}
+
+/* HERO */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:140px 5vw 80px;position:relative;overflow:hidden}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 60% 60% at 80% 50%,rgba(232,197,71,0.04) 0%,transparent 70%)}
+.hero-grid{position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:60px 60px;opacity:0.4}
+.hero-content{position:relative;z-index:1;max-width:900px}
+.hero-tag{display:inline-flex;align-items:center;gap:8px;font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--accent);letter-spacing:0.15em;margin-bottom:2rem;opacity:0;animation:fadeUp 0.6s 0.1s ease forwards}
+.hero-tag::before{content:'';width:20px;height:1px;background:var(--accent)}
+.hero h1{font-family:'Fraunces',serif;font-weight:300;font-size:clamp(3.5rem,8vw,7rem);line-height:1;letter-spacing:-0.03em;margin-bottom:1.75rem;opacity:0;animation:fadeUp 0.6s 0.2s ease forwards}
+.hero h1 em{font-style:italic;color:var(--accent)}
+.hero h1 .line2{display:block;padding-left:4vw}
+.hero-desc{font-size:clamp(0.95rem,1.5vw,1.1rem);color:var(--ts);max-width:540px;line-height:1.85;font-weight:300;margin-bottom:3rem;opacity:0;animation:fadeUp 0.6s 0.3s ease forwards}
+.hero-actions{display:flex;gap:1rem;align-items:center;opacity:0;animation:fadeUp 0.6s 0.4s ease forwards;flex-wrap:wrap}
+.btn-primary{background:var(--accent);color:var(--bg);padding:0.85rem 2rem;border-radius:4px;font-size:0.82rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;border:none;cursor:none;transition:all 0.2s;display:inline-block}
+.btn-primary:hover{opacity:0.88;transform:translateY(-2px)}
+.btn-secondary{border:1px solid var(--border-h);color:var(--ts);padding:0.85rem 2rem;border-radius:4px;font-size:0.82rem;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;cursor:none;transition:all 0.2s;display:inline-block}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.hero-stats{display:flex;gap:3rem;margin-top:5rem;padding-top:2.5rem;border-top:1px solid var(--border);opacity:0;animation:fadeUp 0.6s 0.5s ease forwards;flex-wrap:wrap}
+.hero-stat{}
+.stat-num{font-family:'Fraunces',serif;font-size:2.5rem;font-weight:400;line-height:1;color:var(--text);margin-bottom:0.2rem}
+.stat-num span{color:var(--accent);font-style:italic}
+.stat-label{font-size:0.72rem;color:var(--tm);letter-spacing:0.1em;text-transform:uppercase}
+
+/* SCROLL INDICATOR */
+.scroll-ind{position:absolute;bottom:2.5rem;left:5vw;display:flex;align-items:center;gap:10px;font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--tm);letter-spacing:0.1em;opacity:0;animation:fadeUp 0.6s 0.8s ease forwards}
+.scroll-line{width:40px;height:1px;background:var(--tm);position:relative;overflow:hidden}
+.scroll-line::after{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:var(--accent);animation:scrollLine 2s 1s infinite}
+@keyframes scrollLine{0%{left:-100%}100%{left:100%}}
+
+/* SECTION */
+.section{padding:8rem 5vw}
+.sec-header{margin-bottom:4rem}
+.sec-tag{font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--accent);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:1rem;display:flex;align-items:center;gap:10px}
+.sec-tag::before{content:'';width:20px;height:1px;background:var(--accent)}
+.sec-title{font-family:'Fraunces',serif;font-weight:300;font-size:clamp(2.5rem,4vw,3.5rem);line-height:1.1;letter-spacing:-0.02em}
+.sec-title em{font-style:italic;color:var(--accent)}
+
+/* PROJECTS GRID */
+.projects-section{background:var(--s1);border-top:1px solid var(--border)}
+.projects-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border)}
+.project-card{background:var(--s1);position:relative;overflow:hidden;cursor:none;transition:background 0.3s}
+.project-card:hover{background:var(--s2)}
+.project-card.featured{grid-column:1/-1}
+.project-inner{padding:3rem;display:flex;flex-direction:column;height:100%}
+.project-card.featured .project-inner{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center}
+.project-num{font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--tm);letter-spacing:0.15em;margin-bottom:1.5rem}
+.project-category{font-size:0.72rem;color:var(--accent);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:0.6rem;font-weight:500}
+.project-name{font-family:'Fraunces',serif;font-weight:300;font-size:clamp(1.8rem,3vw,2.5rem);line-height:1.1;letter-spacing:-0.02em;margin-bottom:0.75rem}
+.project-name em{font-style:italic}
+.project-desc{font-size:0.88rem;color:var(--ts);line-height:1.8;font-weight:300;margin-bottom:2rem;max-width:420px}
+.project-tags{display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:2rem}
+.tag{font-size:0.65rem;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;padding:0.22rem 0.65rem;border-radius:2px;border:1px solid var(--border-h);color:var(--tm);transition:all 0.2s}
+.project-card:hover .tag{border-color:rgba(232,197,71,0.2);color:var(--ts)}
+.project-link{display:inline-flex;align-items:center;gap:8px;color:var(--accent);font-size:0.8rem;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;transition:gap 0.2s;cursor:none;border:none;background:none;font-family:'Outfit',sans-serif;padding:0}
+.project-link:hover{gap:14px}
+.project-link::after{content:'→'}
+.project-visual{border-radius:8px;overflow:hidden;border:1px solid var(--border);aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;background:var(--s3);position:relative;transition:border-color 0.3s}
+.project-card:hover .project-visual{border-color:rgba(232,197,71,0.2)}
+.project-visual-inner{width:100%;height:100%;display:flex;align-items:center;justify-content:center;transition:transform 0.5s ease}
+.project-card:hover .project-visual-inner{transform:scale(1.04)}
+/* Arrow indicator */
+.card-arrow{position:absolute;top:2rem;right:2rem;width:36px;height:36px;border:1px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.85rem;color:var(--tm);transition:all 0.25s;transform:rotate(-45deg)}
+.project-card:hover .card-arrow{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);transform:rotate(0deg)}
+
+/* SKILLS SECTION */
+.skills-section{border-top:1px solid var(--border)}
+.skills-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:3rem}
+.skill-card{background:var(--s1);padding:2rem;transition:background 0.2s}
+.skill-card:hover{background:var(--s2)}
+.skill-icon{font-size:1.5rem;margin-bottom:0.85rem}
+.skill-title{font-family:'Fraunces',serif;font-size:1.1rem;font-weight:400;margin-bottom:0.5rem}
+.skill-items{font-size:0.82rem;color:var(--ts);line-height:1.8;font-weight:300}
+
+/* PROCESS */
+.process-section{background:var(--s1);border-top:1px solid var(--border)}
+.process-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:3.5rem}
+.process-step{padding:2.5rem 2rem;border-right:1px solid var(--border);position:relative}
+.process-step:last-child{border-right:none}
+.process-num{font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--accent);letter-spacing:0.15em;margin-bottom:1.25rem}
+.process-step h3{font-family:'Fraunces',serif;font-size:1.15rem;font-weight:400;margin-bottom:0.5rem}
+.process-step p{font-size:0.82rem;color:var(--ts);line-height:1.75;font-weight:300}
+
+/* CTA */
+.cta-section{padding:10rem 5vw;text-align:center;position:relative;overflow:hidden}
+.cta-section::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 60% at 50% 50%,rgba(232,197,71,0.05),transparent 70%)}
+.cta-section h2{font-family:'Fraunces',serif;font-weight:300;font-size:clamp(3rem,6vw,5.5rem);line-height:1;letter-spacing:-0.03em;margin-bottom:1.5rem;position:relative}
+.cta-section h2 em{font-style:italic;color:var(--accent)}
+.cta-section p{font-size:1rem;color:var(--ts);margin-bottom:3rem;font-weight:300;position:relative}
+.cta-email{font-family:'DM Mono',monospace;font-size:0.82rem;color:var(--tm);margin-top:2rem;letter-spacing:0.08em;position:relative}
+.cta-email a{color:var(--accent);text-decoration:none;cursor:none}
+.cta-email a:hover{text-decoration:underline}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:2rem 5vw;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+.f-name{font-family:'Fraunces',serif;font-size:1rem;font-weight:400;color:var(--ts)}
+footer p{font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--tm);letter-spacing:0.08em}
+.f-links{display:flex;gap:2rem}
+.f-links a{font-size:0.72rem;color:var(--tm);text-decoration:none;letter-spacing:0.08em;text-transform:uppercase;transition:color 0.2s;cursor:none}
+.f-links a:hover{color:var(--accent)}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* SCROLL REVEAL */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity 0.65s ease,transform 0.65s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+
+@media(max-width:900px){
+  .projects-grid{grid-template-columns:1fr}
+  .project-card.featured{grid-column:auto}
+  .project-card.featured .project-inner{grid-template-columns:1fr}
+  .process-steps{grid-template-columns:1fr 1fr}
+  .process-step{border-right:none;border-bottom:1px solid var(--border)}
+  .nav-links .nav-link{display:none}
+  .hero-stats{gap:2rem}
+}
+@media(max-width:600px){
+  .process-steps{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+
+<!-- NAV -->
+<nav id="main-nav">
+  <div class="nav-name">fabos<span>.</span></div>
+  <div class="nav-links">
+    <a href="#projects" class="nav-link">Work</a>
+    <a href="#skills" class="nav-link">Skills</a>
+    <a href="#process" class="nav-link">Process</a>
+    <a href="#contact" class="nav-cta">Hire me</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-content">
+    <div class="hero-tag">Available for freelance work</div>
+    <h1>
+      Frontend developer
+      <em class="line2">& UI designer</em>
+    </h1>
+    <p class="hero-desc">I build pixel-perfect, fully interactive web experiences for clients on Upwork and Fiverr. Clean code, fast delivery, and designs that actually convert.</p>
+    <div class="hero-actions">
+      <a href="#projects" class="btn-primary">View my work ↓</a>
+      <a href="#contact" class="btn-secondary">Let's work together</a>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="stat-num">5<span>+</span></div><div class="stat-label">Projects ready</div></div>
+      <div class="hero-stat"><div class="stat-num"><span>100</span>%</div><div class="stat-label">Responsive design</div></div>
+      <div class="hero-stat"><div class="stat-num">0<span>deps</span></div><div class="stat-label">Pure HTML/CSS/JS</div></div>
+      <div class="hero-stat"><div class="stat-num"><span>⚡</span></div><div class="stat-label">Fast delivery</div></div>
+    </div>
+  </div>
+  <div class="scroll-ind"><div class="scroll-line"></div>scroll to explore</div>
+</section>
+
+<!-- PROJECTS -->
+<section class="projects-section" id="projects">
+  <div style="padding:5rem 5vw 2rem">
+    <div class="sec-tag reveal">Selected work</div>
+    <h2 class="sec-title reveal">Five projects.<br><em>All live. All clickable.</em></h2>
+  </div>
+
+  <div class="projects-grid">
+
+    <!-- PROJECT 1 — FEATURED -->
+    <div class="project-card featured reveal">
+      <div class="card-arrow">↗</div>
+      <div class="project-inner">
+        <div>
+          <div class="project-num">001 / 005</div>
+          <div class="project-category">SaaS · Landing Page</div>
+          <h2 class="project-name">FlowSync — <em>Automate</em><br>your workflow</h2>
+          <p class="project-desc">A full SaaS landing page with feature detail pages, live billing toggle pricing, sign-up form with validation, login, and a post-login dashboard preview. Purple/dark aesthetic with a floating dashboard mockup.</p>
+          <div class="project-tags">
+            <span class="tag">Multi-page</span><span class="tag">Form validation</span><span class="tag">Pricing toggle</span>
+            <span class="tag">Dashboard UI</span><span class="tag">Animations</span>
+          </div>
+          <a href="01-saas-landing.html" class="project-link" target="_blank">Open project</a>
+        </div>
+        <div class="project-visual">
+          <div class="project-visual-inner">
+            <svg viewBox="0 0 480 300" fill="none" width="90%">
+              <rect width="480" height="300" fill="#0a0a0f"/>
+              <rect x="0" y="0" width="480" height="36" fill="#1a1a2e"/>
+              <circle cx="16" cy="18" r="5" fill="#ff5f57"/><circle cx="30" cy="18" r="5" fill="#febc2e"/><circle cx="44" cy="18" r="5" fill="#28c840"/>
+              <rect x="80" y="10" width="180" height="16" rx="3" fill="#2a2a3f"/>
+              <rect x="16" y="52" width="100" height="240" rx="6" fill="#12121f"/>
+              <rect x="24" y="68" width="84" height="10" rx="2" fill="rgba(91,63,248,0.3)"/>
+              <rect x="24" y="84" width="70" height="8" rx="2" fill="#2a2a3f"/><rect x="24" y="98" width="70" height="8" rx="2" fill="#2a2a3f"/><rect x="24" y="112" width="70" height="8" rx="2" fill="#2a2a3f"/>
+              <rect x="128" y="52" width="340" height="72" rx="6" fill="#12121f"/>
+              <rect x="140" y="64" width="90" height="36" rx="4" fill="#1a1a2e"/>
+              <rect x="144" y="70" width="40" height="6" rx="1" fill="#555"/><rect x="144" y="80" width="60" height="14" rx="2" fill="#00c37a"/>
+              <rect x="244" y="64" width="90" height="36" rx="4" fill="#1a1a2e"/>
+              <rect x="248" y="70" width="40" height="6" rx="1" fill="#555"/><rect x="248" y="80" width="60" height="14" rx="2" fill="#8b6fff"/>
+              <rect x="344" y="64" width="90" height="36" rx="4" fill="#1a1a2e"/>
+              <rect x="348" y="70" width="40" height="6" rx="1" fill="#555"/><rect x="348" y="80" width="60" height="14" rx="2" fill="#fff" opacity=".6"/>
+              <rect x="128" y="132" width="340" height="80" rx="6" fill="#12121f"/>
+              <rect x="140" y="144" width="200" height="6" rx="1" fill="#2a2a3f"/>
+              <rect x="140" y="156" width="40" height="40" rx="2" fill="#2a2a3f"/><rect x="186" y="156" width="40" height="40" rx="2" fill="rgba(91,63,248,0.4)"/><rect x="232" y="156" width="40" height="40" rx="2" fill="#2a2a3f"/><rect x="278" y="156" width="40" height="40" rx="2" fill="rgba(91,63,248,0.2)"/><rect x="324" y="156" width="40" height="40" rx="2" fill="#2a2a3f"/><rect x="370" y="156" width="40" height="40" rx="2" fill="rgba(91,63,248,0.3)"/><rect x="416" y="156" width="40" height="40" rx="2" fill="rgba(91,63,248,0.5)"/>
+              <rect x="128" y="220" width="340" height="72" rx="6" fill="#12121f"/>
+              <rect x="140" y="232" width="80" height="6" rx="1" fill="#2a2a3f"/>
+              <rect x="140" y="246" width="320" height="4" rx="2" fill="#2a2a3f"/>
+              <rect x="140" y="246" width="200" height="4" rx="2" fill="rgba(91,63,248,0.5)"/>
+              <rect x="140" y="258" width="320" height="4" rx="2" fill="#2a2a3f"/>
+              <rect x="140" y="258" width="140" height="4" rx="2" fill="rgba(91,63,248,0.3)"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROJECT 2 -->
+    <div class="project-card reveal">
+      <div class="card-arrow">↗</div>
+      <div class="project-inner">
+        <div class="project-num">002 / 005</div>
+        <div class="project-category">Creative Agency · Portfolio</div>
+        <h2 class="project-name">Forma <em>Studio</em></h2>
+        <p class="project-desc">Luxury creative agency with custom cursor, work listing, 5 fully dynamic case studies, team page, and a working contact form. Gold & cream aesthetic.</p>
+        <div class="project-tags">
+          <span class="tag">Custom cursor</span><span class="tag">Case studies</span><span class="tag">Contact form</span><span class="tag">Luxury feel</span>
+        </div>
+        <a href="02-agency-portfolio.html" class="project-link" target="_blank">Open project</a>
+      </div>
+      <div style="padding:0 2rem 2rem">
+        <div class="project-visual">
+          <div class="project-visual-inner">
+            <svg viewBox="0 0 320 200" fill="none" width="90%">
+              <rect width="320" height="200" fill="#f5f2ec"/>
+              <rect x="0" y="0" width="320" height="200" fill="linear-gradient"/>
+              <rect x="0" y="0" width="140" height="200" fill="#0f0e0c"/>
+              <circle cx="70" cy="90" r="40" stroke="rgba(184,147,90,0.3)" stroke-width="1" fill="rgba(184,147,90,0.08)"/>
+              <circle cx="70" cy="90" r="25" fill="rgba(184,147,90,0.12)"/>
+              <text x="70" y="94" text-anchor="middle" fill="rgba(184,147,90,0.5)" font-size="8" font-family="serif" letter-spacing="3">FORMA</text>
+              <text x="70" y="155" text-anchor="middle" fill="rgba(255,255,255,0.2)" font-size="6" font-family="sans-serif" letter-spacing="4">CREATIVE STUDIO</text>
+              <rect x="155" y="20" width="150" height="6" rx="1" fill="#d4c9b0"/>
+              <rect x="155" y="32" width="100" height="6" rx="1" fill="#e8e2d6"/>
+              <rect x="155" y="50" width="145" height="100" rx="4" fill="#e8e2d6"/>
+              <rect x="163" y="58" width="55" height="76" rx="2" fill="#d4c9b0"/>
+              <rect x="226" y="58" width="65" height="36" rx="2" fill="#d4c9b0"/>
+              <rect x="226" y="100" width="65" height="34" rx="2" fill="#c8b89a"/>
+              <rect x="155" y="162" width="80" height="8" rx="4" fill="#0f0e0c"/>
+              <rect x="245" y="162" width="60" height="8" rx="4" fill="#e8e2d6" stroke="#0f0e0c" stroke-width="1"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROJECT 3 -->
+    <div class="project-card reveal">
+      <div class="card-arrow">↗</div>
+      <div class="project-inner">
+        <div class="project-num">003 / 005</div>
+        <div class="project-category">E-commerce · Product Store</div>
+        <h2 class="project-name">Orin <em>Audio</em></h2>
+        <p class="project-desc">Full e-commerce flow: product page, cart with upsells and working coupon code, checkout with live validation, and animated order confirmation with NPS survey.</p>
+        <div class="project-tags">
+          <span class="tag">Cart system</span><span class="tag">Checkout</span><span class="tag">Coupon code</span><span class="tag">Order confirmation</span>
+        </div>
+        <a href="03-ecommerce-store.html" class="project-link" target="_blank">Open project</a>
+      </div>
+      <div style="padding:0 2rem 2rem">
+        <div class="project-visual">
+          <div class="project-visual-inner">
+            <svg viewBox="0 0 320 200" fill="none" width="90%">
+              <rect width="320" height="200" fill="#f9f8f6"/>
+              <rect x="10" y="10" width="145" height="180" rx="6" fill="#e8e4dd"/>
+              <svg x="10" y="10" width="145" height="180" viewBox="0 0 145 180">
+                <path d="M35 90 Q35 30 72 30 Q109 30 109 90" stroke="#2a2a28" stroke-width="7" fill="none" stroke-linecap="round"/>
+                <ellipse cx="35" cy="105" rx="20" ry="26" fill="#222220"/><ellipse cx="35" cy="105" rx="13" ry="18" fill="#2d2d2b"/><ellipse cx="35" cy="105" rx="8" ry="12" fill="#1a1a18"/><ellipse cx="35" cy="105" rx="5" ry="7" fill="#c84b2f" opacity=".8"/>
+                <ellipse cx="109" cy="105" rx="20" ry="26" fill="#222220"/><ellipse cx="109" cy="105" rx="13" ry="18" fill="#2d2d2b"/><ellipse cx="109" cy="105" rx="8" ry="12" fill="#1a1a18"/><ellipse cx="109" cy="105" rx="5" ry="7" fill="#c84b2f" opacity=".8"/>
+              </svg>
+              <rect x="163" y="10" width="147" height="180" rx="6" fill="#fff"/>
+              <rect x="171" y="18" width="40" height="5" rx="1" fill="#fdf0ed"/>
+              <rect x="171" y="28" width="100" height="10" rx="2" fill="#111"/>
+              <rect x="171" y="44" width="60" height="6" rx="1" fill="#e8e4dd"/>
+              <rect x="171" y="56" width="50" height="14" rx="2" fill="#111"/>
+              <rect x="225" y="58" width="30" height="10" rx="2" fill="#e8e4dd"/>
+              <rect x="171" y="80" width="130" height="30" rx="6" fill="#111"/>
+              <text x="236" y="100" text-anchor="middle" fill="#fff" font-size="8" font-family="sans-serif">Add to cart</text>
+              <rect x="171" y="118" width="130" height="1" fill="#e8e4dd"/>
+              <rect x="171" y="126" width="80" height="6" rx="1" fill="#e8e4dd"/>
+              <rect x="171" y="138" width="130" height="6" rx="1" fill="#f0ede8"/>
+              <rect x="171" y="150" width="100" height="6" rx="1" fill="#f0ede8"/>
+              <rect x="171" y="162" width="115" height="6" rx="1" fill="#f0ede8"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROJECT 4 -->
+    <div class="project-card reveal">
+      <div class="card-arrow">↗</div>
+      <div class="project-inner">
+        <div class="project-num">004 / 005</div>
+        <div class="project-category">Analytics · Dashboard UI</div>
+        <h2 class="project-name">Pulse <em>Analytics</em></h2>
+        <p class="project-desc">Full dark dashboard with live Chart.js charts, 5 campaign detail pages, customer profiles, 6-tab settings panel, and a sliding notifications drawer.</p>
+        <div class="project-tags">
+          <span class="tag">Live charts</span><span class="tag">Sidebar nav</span><span class="tag">Data tables</span><span class="tag">Settings tabs</span>
+        </div>
+        <a href="04-analytics-dashboard.html" class="project-link" target="_blank">Open project</a>
+      </div>
+      <div style="padding:0 2rem 2rem">
+        <div class="project-visual">
+          <div class="project-visual-inner">
+            <svg viewBox="0 0 320 200" fill="none" width="90%">
+              <rect width="320" height="200" fill="#0b0d11"/>
+              <rect x="0" y="0" width="60" height="200" fill="#111418"/>
+              <rect x="8" y="8" width="44" height="16" rx="4" fill="#1f242c"/>
+              <rect x="8" y="32" width="44" height="7" rx="2" fill="rgba(61,142,248,0.2)"/>
+              <rect x="8" y="44" width="44" height="7" rx="2" fill="#1f242c"/>
+              <rect x="8" y="56" width="44" height="7" rx="2" fill="#1f242c"/>
+              <rect x="8" y="68" width="44" height="7" rx="2" fill="#1f242c"/>
+              <rect x="8" y="90" width="44" height="7" rx="2" fill="#1f242c"/>
+              <rect x="8" y="102" width="44" height="7" rx="2" fill="#1f242c"/>
+              <rect x="68" y="8" width="244" height="24" rx="3" fill="#111418"/>
+              <rect x="68" y="40" width="57" height="36" rx="4" fill="#111418"/><rect x="72" y="48" width="25" height="5" rx="1" fill="#4f555f"/><rect x="72" y="57" width="40" height="10" rx="2" fill="#e8eaed"/>
+              <rect x="131" y="40" width="57" height="36" rx="4" fill="#111418"/><rect x="135" y="48" width="25" height="5" rx="1" fill="#4f555f"/><rect x="135" y="57" width="40" height="10" rx="2" fill="#22d3a5"/>
+              <rect x="194" y="40" width="57" height="36" rx="4" fill="#111418"/><rect x="198" y="48" width="25" height="5" rx="1" fill="#4f555f"/><rect x="198" y="57" width="40" height="10" rx="2" fill="#f59e0b"/>
+              <rect x="257" y="40" width="55" height="36" rx="4" fill="#111418"/><rect x="261" y="48" width="25" height="5" rx="1" fill="#4f555f"/><rect x="261" y="57" width="40" height="10" rx="2" fill="#a78bfa"/>
+              <rect x="68" y="84" width="165" height="108" rx="4" fill="#111418"/>
+              <polyline points="76,176 95,160 114,150 133,140 152,130 171,118 190,108 209,100 228,115" stroke="#3d8ef8" stroke-width="1.5" fill="none"/>
+              <polyline points="76,180 95,174 114,168 133,162 152,158 171,152 190,148 209,144 228,140" stroke="#22d3a5" stroke-width="1" fill="none"/>
+              <rect x="241" y="84" width="71" height="108" rx="4" fill="#111418"/>
+              <circle cx="276" cy="130" r="28" stroke="#111418" stroke-width="8" fill="none"/>
+              <circle cx="276" cy="130" r="20" stroke="#3d8ef8" stroke-dasharray="63 37" stroke-width="8" fill="none"/>
+              <circle cx="276" cy="130" r="20" stroke="#22d3a5" stroke-dasharray="28 72" stroke-width="8" fill="none" stroke-dashoffset="-63"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROJECT 5 -->
+    <div class="project-card featured reveal">
+      <div class="card-arrow">↗</div>
+      <div class="project-inner">
+        <div>
+          <div class="project-num">005 / 005</div>
+          <div class="project-category">Restaurant · Fine Dining</div>
+          <h2 class="project-name">Ember & <em>Oak</em></h2>
+          <p class="project-desc">A luxury restaurant site with 11 interactive dish detail pages, a 3-step reservation flow with calendar date picker and form validation, animated order confirmation, and a full About/story page with team and press sections. Dark fire aesthetic.</p>
+          <div class="project-tags">
+            <span class="tag">11 dish pages</span><span class="tag">Date picker</span><span class="tag">3-step booking</span>
+            <span class="tag">Confirmation</span><span class="tag">About page</span><span class="tag">Press section</span>
+          </div>
+          <a href="05-restaurant-website.html" class="project-link" target="_blank">Open project</a>
+        </div>
+        <div class="project-visual">
+          <div class="project-visual-inner">
+            <svg viewBox="0 0 480 300" fill="none" width="90%">
+              <rect width="480" height="300" fill="#0e0c09"/>
+              <ellipse cx="240" cy="120" rx="200" ry="100" fill="rgba(42,28,8,0.8)"/>
+              <ellipse cx="240" cy="300" rx="150" ry="100" fill="rgba(200,100,20,0.08)"/>
+              <text x="240" y="90" text-anchor="middle" fill="rgba(245,240,232,0.9)" font-size="42" font-family="serif" font-weight="300">Where fire</text>
+              <text x="280" y="140" text-anchor="middle" fill="rgba(232,182,80,0.85)" font-size="42" font-family="serif" font-style="italic" font-weight="300">meets flavour</text>
+              <rect x="130" y="170" width="100" height="22" rx="11" fill="rgba(200,146,42,0.9)"/>
+              <text x="180" y="185" text-anchor="middle" fill="#0e0c09" font-size="8" font-family="sans-serif" letter-spacing="2">RESERVE A TABLE</text>
+              <rect x="250" y="170" width="100" height="22" rx="11" fill="none" stroke="rgba(232,224,208,0.2)" stroke-width="1"/>
+              <text x="300" y="185" text-anchor="middle" fill="rgba(232,224,208,0.5)" font-size="8" font-family="sans-serif" letter-spacing="2">EXPLORE MENU</text>
+              <rect x="40" y="220" width="400" height="1" fill="rgba(232,224,208,0.07)"/>
+              <text x="100" y="245" text-anchor="middle" fill="rgba(232,224,208,0.25)" font-size="7" font-family="sans-serif" letter-spacing="2">THU–FRI</text>
+              <text x="100" y="257" text-anchor="middle" fill="rgba(232,224,208,0.4)" font-size="8" font-family="sans-serif">5:30–10:30pm</text>
+              <text x="220" y="245" text-anchor="middle" fill="rgba(232,224,208,0.25)" font-size="7" font-family="sans-serif" letter-spacing="2">SATURDAY</text>
+              <text x="220" y="257" text-anchor="middle" fill="rgba(232,182,80,0.8)" font-size="8" font-family="sans-serif">12:00–11:00pm · Open</text>
+              <text x="360" y="245" text-anchor="middle" fill="rgba(232,224,208,0.25)" font-size="7" font-family="sans-serif" letter-spacing="2">SUNDAY</text>
+              <text x="360" y="257" text-anchor="middle" fill="rgba(232,224,208,0.4)" font-size="8" font-family="sans-serif">12:00–9:00pm</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section class="skills-section section" id="skills">
+  <div class="sec-header reveal">
+    <div class="sec-tag">What I bring</div>
+    <h2 class="sec-title">Skills & <em>capabilities</em></h2>
+  </div>
+  <div class="skills-grid reveal">
+    <div class="skill-card">
+      <div class="skill-icon">🎨</div>
+      <div class="skill-title">UI / UX Design</div>
+      <div class="skill-items">Responsive layouts · Component design · Typography · Colour systems · Micro-interactions · Mobile-first</div>
+    </div>
+    <div class="skill-card">
+      <div class="skill-icon">💻</div>
+      <div class="skill-title">Frontend Development</div>
+      <div class="skill-items">HTML5 · CSS3 · Vanilla JS · Multi-page routing · Form validation · Local state management</div>
+    </div>
+    <div class="skill-card">
+      <div class="skill-icon">⚡</div>
+      <div class="skill-title">Interactions & Animation</div>
+      <div class="skill-items">CSS animations · Scroll reveal · Custom cursors · Hover states · Page transitions · Chart.js</div>
+    </div>
+    <div class="skill-card">
+      <div class="skill-icon">📦</div>
+      <div class="skill-title">Delivery</div>
+      <div class="skill-items">Clean single-file HTML · Zero dependencies · GitHub Pages hosting · Fast turnaround · Revision friendly</div>
+    </div>
+    <div class="skill-card">
+      <div class="skill-icon">🛒</div>
+      <div class="skill-title">E-commerce Flows</div>
+      <div class="skill-items">Product pages · Cart systems · Checkout forms · Order confirmation · Coupon codes · Upsells</div>
+    </div>
+    <div class="skill-card">
+      <div class="skill-icon">📊</div>
+      <div class="skill-title">Dashboard & Data UI</div>
+      <div class="skill-items">Admin panels · Data tables · Live charts · Stat cards · Sidebar navigation · Settings pages</div>
+    </div>
+  </div>
+</section>
+
+<!-- PROCESS -->
+<section class="process-section section" id="process">
+  <div class="sec-header reveal">
+    <div class="sec-tag">How I work</div>
+    <h2 class="sec-title">Simple, <em>fast</em> process</h2>
+  </div>
+  <div class="process-steps reveal">
+    <div class="process-step">
+      <div class="process-num">01 — Brief</div>
+      <h3>You share the idea</h3>
+      <p>Tell me what you need — a landing page, a store, a dashboard. The more detail, the better, but even rough ideas work.</p>
+    </div>
+    <div class="process-step">
+      <div class="process-num">02 — Plan</div>
+      <h3>I scope & confirm</h3>
+      <p>I'll outline exactly what I'll build, what pages are included, and give you a clear delivery timeline. No surprises.</p>
+    </div>
+    <div class="process-step">
+      <div class="process-num">03 — Build</div>
+      <h3>Fast, clean delivery</h3>
+      <p>I build pixel-perfect, fully interactive HTML files. No frameworks needed — everything works straight out of the box.</p>
+    </div>
+    <div class="process-step">
+      <div class="process-num">04 — Revise</div>
+      <h3>Refine until perfect</h3>
+      <p>I offer revisions until you're happy. Clear communication throughout — you'll always know where things stand.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" id="contact">
+  <h2>Ready to build<br><em>something great?</em></h2>
+  <p>Available for landing pages, e-commerce stores, dashboards, and custom web projects.</p>
+  <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;position:relative">
+    <a href="https://www.upwork.com" target="_blank" class="btn-primary">Hire me on Upwork</a>
+    <a href="https://www.fiverr.com" target="_blank" class="btn-secondary">Find me on Fiverr</a>
+  </div>
+  <div class="cta-email">Or email directly — <a href="mailto:hello@fabos.dev">hello@fabos.dev</a></div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="f-name">fabos<span style="color:var(--accent);font-style:italic">.</span></div>
+  <p>© 2025 · Built with pure HTML, CSS & JS</p>
+  <div class="f-links">
+    <a href="#projects">Work</a>
+    <a href="#skills">Skills</a>
+    <a href="#contact">Contact</a>
+    <a href="https://github.com/fabos007/landing" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+<script>
+/* CURSOR */
+const cur = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let rx=0,ry=0,mx=0,my=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px'});
+(function loop(){rx+=(mx-rx)*.1;ry+=(my-ry)*.1;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(loop)})();
+document.querySelectorAll('a,button,.project-card,.skill-card').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(2.5)';ring.style.width='52px';ring.style.height='52px';ring.style.borderColor='rgba(232,197,71,0.6)'});
+  el.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';ring.style.width='32px';ring.style.height='32px';ring.style.borderColor='rgba(232,197,71,0.4)'});
+});
+
+/* NAV SCROLL */
+window.addEventListener('scroll',()=>{
+  document.getElementById('main-nav').classList.toggle('scrolled',window.scrollY>60);
+});
+
+/* SCROLL REVEAL */
+const observer = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible')}});
+},{threshold:0.12,rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('.reveal').forEach(el=>{
+  observer.observe(el);
+  // Stagger children
+  const children = el.querySelectorAll('.project-card,.skill-card,.process-step');
+  children.forEach((c,i)=>c.style.transitionDelay=`${i*0.08}s`);
+});
+
+/* SMOOTH SCROLL */
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener('click',e=>{
+    e.preventDefault();
+    const target=document.querySelector(a.getAttribute('href'));
+    if(target) target.scrollIntoView({behavior:'smooth'});
+  });
+});
+</script>
+</body>
+</html>
